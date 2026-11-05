@@ -2,8 +2,8 @@
 **/.idea/
 *.iml
 **/out/
-/bin/
-/target/
+**/bin/
+**/target/
 *.class
 
 # New local databases; the original tracked baseline is retained for now.
