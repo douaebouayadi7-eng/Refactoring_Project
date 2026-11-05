@@ -1,0 +1,12 @@
+# Local IDE configuration and generated classes
+**/.idea/
+*.iml
+**/out/
+/bin/
+/target/
+*.class
+
+# New local databases; the original tracked baseline is retained for now.
+*.db
+*.db-shm
+*.db-wal
