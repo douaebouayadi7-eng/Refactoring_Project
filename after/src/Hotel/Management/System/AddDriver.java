@@ -1,4 +1,5 @@
 package Hotel.Management.System;
+import Hotel.auth.AuthService.AdminSession;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Image;
@@ -9,7 +10,10 @@ public class AddDriver extends JFrame implements ActionListener{
     JComboBox genderBox,availablebox;
     JButton add,back;
 
-    AddDriver(){
+    private final AdminSession session;
+
+    AddDriver(AdminSession session){
+        this.session = AdminSession.requireActive(session);
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
         JPanel panel=new JPanel();
@@ -151,6 +155,11 @@ public class AddDriver extends JFrame implements ActionListener{
     @Override
     public void actionPerformed(java.awt.event.ActionEvent e) {
         if (e.getSource() == add) {
+            if (!AdminSession.isActive(session)) {
+                JOptionPane.showMessageDialog(this, "Sign in as an admin again before saving.");
+                dispose();
+                return;
+            }
             String gender = (String) genderBox.getSelectedItem();
             String carCompany = cartext.getText();
             String carName = carntext.getText();
@@ -171,8 +180,5 @@ public class AddDriver extends JFrame implements ActionListener{
         } else {
             setVisible(false);
         }
-    }
-    public static void main(String[] args) {
-        new AddDriver();
     }
 }
