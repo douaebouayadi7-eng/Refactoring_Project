@@ -1,5 +1,6 @@
 package Hotel.Management.System;
 
+import Hotel.auth.AuthService.AdminSession;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Image;
@@ -13,7 +14,10 @@ public class AddEmployee extends JFrame implements ActionListener{
     JComboBox jobcombo;
     JButton add,back;
 
-    public AddEmployee() {
+    private final AdminSession session;
+
+    AddEmployee(AdminSession session) {
+        this.session = AdminSession.requireActive(session);
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
         JPanel panel =new JPanel();
@@ -164,6 +168,11 @@ public class AddEmployee extends JFrame implements ActionListener{
     @Override
     public void actionPerformed(ActionEvent e) {
         if(e.getSource()==add) {
+            if (!AdminSession.isActive(session)) {
+                JOptionPane.showMessageDialog(this, "Sign in as an admin again before saving.");
+                dispose();
+                return;
+            }
             String name=nametext.getText();
             String age=agetext.getText();
             String salary=salarytext.getText();
@@ -196,7 +205,4 @@ public class AddEmployee extends JFrame implements ActionListener{
         setVisible(false);
     }
 }
-    public static void main(String[] args) {
-        new AddEmployee();
-    }
 }
