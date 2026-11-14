@@ -4,9 +4,17 @@ import java.awt.Font;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.sql.ResultSet;
+import Hotel.auth.AccountType;
+import Hotel.auth.AuthService;
+import Hotel.auth.JdbcAuthRepository;
+import Hotel.infrastructure.db.SqliteConnectionFactory;
+import java.nio.file.Path;
+import java.sql.SQLException;
+import java.util.Arrays;
 import javax.swing.*;
 public class Login extends JFrame implements ActionListener{
+    private final AuthService auth = new AuthService(new JdbcAuthRepository(
+            new SqliteConnectionFactory(Path.of("hotel.db"))));
     JButton b1,b2;
     JTextField t1;
     JPasswordField p1;
@@ -63,30 +71,26 @@ public class Login extends JFrame implements ActionListener{
     }
     @Override
     public void actionPerformed(ActionEvent e) {
-        if(e.getSource()== b1) {
-           try{
-            Connect c=new Connect();
-            String user=t1.getText();
-            String pass=p1.getText();
-            String str="select * from login where username='"+user+"' and password='"+pass+"'";
-            ResultSet rs=c.statement.executeQuery(str);
-            if(rs.next()){
+        if (e.getSource() != b1) {
+            System.exit(201);
+            return;
+        }
+
+        char[] password = p1.getPassword();
+        try {
+            if (auth.authenticate(AccountType.STAFF, t1.getText(), new String(password))) {
                 new Dashboard();
                 setVisible(false);
-           }
-           else{
-               JOptionPane.showMessageDialog(null, "Invalid username or password");
-             }
+            } else {
+                JOptionPane.showMessageDialog(this, "Invalid username or password");
             }
-           catch(Exception ex){
-               ex.printStackTrace();
+        } catch (SQLException exception) {
+            JOptionPane.showMessageDialog(this, "Could not check your login. Check the database setup.");
+        } finally {
+            Arrays.fill(password, '\0');
         }
-    } 
-    else {
-        System.out.println("Exiting with code 201");
-        System.exit(201);
     }
-    }
+
     public static void main(String[] args) {
         new Login();
     }
