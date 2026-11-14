@@ -5,7 +5,6 @@ import java.awt.Font;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import Hotel.auth.AccountType;
 import Hotel.auth.AuthService;
 import Hotel.auth.JdbcAuthRepository;
 import Hotel.infrastructure.db.SqliteConnectionFactory;
@@ -89,8 +88,9 @@ public class Login2 extends JFrame implements ActionListener {
 
         char[] password = p1.getPassword();
         try {
-            if (auth.authenticate(AccountType.ADMIN, t1.getText(), new String(password))) {
-                new Admin();
+            var session = auth.signInAdmin(t1.getText(), new String(password));
+            if (session.isPresent()) {
+                new Admin(session.get());
                 setVisible(false);
             } else {
                 JOptionPane.showMessageDialog(this, "Invalid username or password");
