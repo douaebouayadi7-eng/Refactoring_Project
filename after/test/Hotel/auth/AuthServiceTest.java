@@ -8,6 +8,8 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AuthServiceTest {
@@ -15,6 +17,19 @@ class AuthServiceTest {
     Path directory;
 
     private AuthService auth;
+
+    @Test
+    void onlyValidAdminCredentialsCreateAnActiveSession() throws Exception {
+        assertTrue(auth.signInAdmin("staff", "staff-pass").isEmpty());
+        assertTrue(auth.signInAdmin("admin", "incorrect").isEmpty());
+        var session = auth.signInAdmin("admin", "admin-pass").orElseThrow();
+        assertSame(session, AuthService.AdminSession.requireActive(session));
+        assertThrows(SecurityException.class, () -> AuthService.AdminSession.requireActive(null));
+
+        session.end();
+        assertFalse(AuthService.AdminSession.isActive(session));
+        assertThrows(SecurityException.class, () -> AuthService.AdminSession.requireActive(session));
+    }
 
     @BeforeEach
     void createAccounts() throws Exception {
