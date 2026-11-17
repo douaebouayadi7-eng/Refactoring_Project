@@ -5,7 +5,12 @@ import java.awt.Font;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.sql.ResultSet;
+import Hotel.auth.AuthService;
+import Hotel.auth.JdbcAuthRepository;
+import Hotel.infrastructure.db.SqliteConnectionFactory;
+import java.nio.file.Path;
+import java.sql.SQLException;
+import java.util.Arrays;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -15,6 +20,8 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
 public class Login2 extends JFrame implements ActionListener {
+    private final AuthService auth = new AuthService(new JdbcAuthRepository(
+            new SqliteConnectionFactory(Path.of("hotel.db"))));
     JButton b1,b2;
     JTextField t1;
     JPasswordField p1;
@@ -73,29 +80,26 @@ public class Login2 extends JFrame implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        if(e.getSource()== b1) {
-           try{
-            Connect c=new Connect();
-            String user=t1.getText();
-            String pass=p1.getText();
-            String str="select * from admin where username='"+user+"' and password='"+pass+"'";
-            ResultSet rs=c.statement.executeQuery(str);
-            if(rs.next()){
-                new Admin();
-                setVisible(false);
-           }
-           else{
-               JOptionPane.showMessageDialog(null, "Invalid username or password");
-             }
-            }
-           catch(Exception ex){
-               ex.printStackTrace();
+        if (e.getSource() != b1) {
+            new Dashboard();
+            setVisible(false);
+            return;
         }
-    } 
-    else {
-        new Dashboard();
-        setVisible(false);
-    }
+
+        char[] password = p1.getPassword();
+        try {
+            var session = auth.signInAdmin(t1.getText(), new String(password));
+            if (session.isPresent()) {
+                new Admin(session.get());
+                setVisible(false);
+            } else {
+                JOptionPane.showMessageDialog(this, "Invalid username or password");
+            }
+        } catch (SQLException exception) {
+            JOptionPane.showMessageDialog(this, "Could not check your login. Check the database setup.");
+        } finally {
+            Arrays.fill(password, '\0');
+        }
     }
 
     public static void main(String[] args) {

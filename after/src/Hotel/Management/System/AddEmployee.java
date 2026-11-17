@@ -1,19 +1,31 @@
 package Hotel.Management.System;
 
+import Hotel.auth.AuthService.AdminSession;
+import Hotel.domain.staff.EmployeeDetails;
+import Hotel.infrastructure.db.SqliteConnectionFactory;
+import Hotel.repository.staff.JdbcEmployeeRepository;
+import Hotel.service.staff.EmployeeService;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.nio.file.Path;
+import java.sql.SQLException;
 import javax.swing.*;
 
 public class AddEmployee extends JFrame implements ActionListener{ 
     JTextField nametext,agetext,salarytext,phonetext,aadhartext,emailtext;
     JRadioButton rb1,rb2;
-    JComboBox jobcombo;
+    JComboBox<String> jobcombo;
     JButton add,back;
 
-    public AddEmployee() {
+    private final AdminSession session;
+    private final EmployeeService employees = new EmployeeService(
+            new JdbcEmployeeRepository(new SqliteConnectionFactory(Path.of("hotel.db"))));
+
+    AddEmployee(AdminSession session) {
+        this.session = AdminSession.requireActive(session);
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
         JPanel panel =new JPanel();
@@ -70,13 +82,16 @@ public class AddEmployee extends JFrame implements ActionListener{
         rb2.setForeground(Color.WHITE);
         rb2.setFont(new Font("Tahoma",Font.BOLD,15));
         panel.add(rb2);
+        ButtonGroup genderOptions = new ButtonGroup();
+        genderOptions.add(rb1);
+        genderOptions.add(rb2);
 
         JLabel job=new JLabel("JOB");
         job.setBounds(60, 180, 150, 27);
         job.setFont(new Font("serif", Font.BOLD, 20));
         job.setForeground(Color.WHITE);
         panel.add(job);
-        jobcombo=new JComboBox(new String[] {"Front Desk","Housekeeping","Kitchen Staff","Room Service","Manager","Accountant","Chef"});
+        jobcombo=new JComboBox<>(new String[] {"Front Desk","Housekeeping","Kitchen Staff","Room Service","Manager","Accountant","Chef"});
         jobcombo.setBounds(200, 180, 150, 30);
         jobcombo.setBackground(new Color(16,108,115));
         jobcombo.setForeground(Color.WHITE);
@@ -162,41 +177,27 @@ public class AddEmployee extends JFrame implements ActionListener{
     }
 
     @Override
-    public void actionPerformed(ActionEvent e) {
-        if(e.getSource()==add) {
-            String name=nametext.getText();
-            String age=agetext.getText();
-            String salary=salarytext.getText();
-            String phone=phonetext.getText();
-            String aadhar=aadhartext.getText();
-            String email=emailtext.getText();
-            String job=(String)jobcombo.getSelectedItem();
-            String gender=null;
-            if(rb1.isSelected()) {
-                gender="Male";
-            }else if(rb2.isSelected()) {
-                gender="Female";
-            }
-            if(name.isEmpty() || age.isEmpty() || salary.isEmpty() || phone.isEmpty() || aadhar.isEmpty()) {
-    JOptionPane.showMessageDialog(null, "Please fill all fields");
-    return;
-    }
-            try {
-                Connect c=new Connect();
-                String str="insert into employee values('"+name+"','"+age+"','"+gender+"','"+job+"','"+salary+"','"+phone+"','"+email+"','"+aadhar+"')";
-                c.statement.executeUpdate(str);
-                JOptionPane.showMessageDialog(null, "Employee Added Successfully");
-                setVisible(false);
-            }catch(Exception ex) {
-                ex.printStackTrace();
-            }
+    public void actionPerformed(ActionEvent event) {
+        if (event.getSource() != add) {
+            dispose();
+            return;
+        }
 
-    }
-    else{
-        setVisible(false);
-    }
-}
-    public static void main(String[] args) {
-        new AddEmployee();
+        String gender = rb1.isSelected() ? rb1.getText() : rb2.isSelected() ? rb2.getText() : null;
+        var employee = new EmployeeDetails(nametext.getText(), agetext.getText(), gender,
+                (String) jobcombo.getSelectedItem(), salarytext.getText(), phonetext.getText(),
+                emailtext.getText(), aadhartext.getText());
+        try {
+            employees.add(session, employee);
+            JOptionPane.showMessageDialog(this, "Employee Added Successfully");
+            dispose();
+        } catch (SecurityException exception) {
+            JOptionPane.showMessageDialog(this, "Sign in as an admin again before saving.");
+            dispose();
+        } catch (IllegalArgumentException exception) {
+            JOptionPane.showMessageDialog(this, exception.getMessage());
+        } catch (SQLException exception) {
+            JOptionPane.showMessageDialog(this, "Could not save the employee. Check the database setup.");
+        }
     }
 }

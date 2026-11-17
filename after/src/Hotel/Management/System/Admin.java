@@ -1,5 +1,6 @@
 package Hotel.Management.System;
 
+import Hotel.auth.AuthService.AdminSession;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Image;
@@ -10,8 +11,18 @@ public class Admin extends JFrame implements ActionListener{
    
     JButton add_emp, add_room, add_drivers,Logout,Back;
    
-    Admin(){
+    private final AdminSession session;
+
+    Admin(AdminSession session){
         super("HOTEL ADMIN");
+        this.session = AdminSession.requireActive(session);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent event) {
+                session.end();
+            }
+        });
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
 
@@ -90,21 +101,24 @@ public class Admin extends JFrame implements ActionListener{
     };
     @Override
     public void actionPerformed(ActionEvent e) {
+        if (!AdminSession.isActive(session)) {
+            JOptionPane.showMessageDialog(this, "Sign in as an admin again.");
+            return;
+        }
         if(e.getSource()==add_emp){
-            new AddEmployee();
+            new AddEmployee(session);
         }else if(e.getSource()==add_room){
             new AddRoom();
         }else if(e.getSource()==add_drivers){
-            new AddDriver();
+            new AddDriver(session);
         }else if(e.getSource()==Logout){
+            session.end();
             System.out.println("Exiting with code 201");
             System.exit(201);
         }else if(e.getSource()==Back){
+            session.end();
             new Dashboard();
-            this.setVisible(false);
+            dispose();
         }
     }   
-    public static void main(String[] args) {
-        new Admin();
-    }
 }
