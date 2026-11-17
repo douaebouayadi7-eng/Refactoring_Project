@@ -1,24 +1,44 @@
 package Hotel.Management.System;
 
-import java.awt.Choice;
+import Hotel.domain.guest.Guest;
+import Hotel.infrastructure.db.SqliteConnectionFactory;
+import Hotel.repository.guest.JdbcGuestRepository;
+import Hotel.repository.room.JdbcRoomRepository;
+import Hotel.service.guest.StayService;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.sql.ResultSet;
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.sql.SQLException;
 import java.util.Date;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.swing.*;
 
 public class CheckIn extends JFrame implements ActionListener{
 
-    JComboBox comboBox;
-    JRadioButton r1,r2;
-    JTextField textFieldNumber,textFieldName,textFieldCountry,textFieldDeposit ;
-    Choice c1;
-    JLabel date;
-    JButton add,back;
+    private static final Logger LOGGER = Logger.getLogger(CheckIn.class.getName());
+    private final StayService stayService;
+    private JComboBox<String> documentTypes;
+    private JRadioButton r1,r2;
+    private JTextField textFieldNumber,textFieldName,textFieldCountry,textFieldDeposit;
+    private JComboBox<String> roomNumbers;
+    private JLabel checkInTime;
+    private JButton add,back;
+
     public CheckIn() {
+        this(new StayService(new SqliteConnectionFactory(Path.of("hotel.db")),
+                new JdbcGuestRepository(), new JdbcRoomRepository()));
+    }
+
+    CheckIn(StayService stayService) {
+        this.stayService = Objects.requireNonNull(stayService);
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
        JPanel panel=new JPanel();
@@ -45,12 +65,12 @@ public class CheckIn extends JFrame implements ActionListener{
        labelID.setFont(new Font("Tahoma", Font.PLAIN, 16));
        labelID.setForeground(Color.WHITE);
        panel.add(labelID);
-       comboBox = new JComboBox(new String[] {"Passport", "Aadhar Card", "Voter ID", "Driving License"});
-       comboBox.setFont(new Font("Tahoma", Font.BOLD, 18));
-       comboBox.setBounds(300, 120, 350, 30);
-       comboBox.setForeground(Color.WHITE);
-       comboBox.setBackground(new Color(16,108,115));
-       panel.add(comboBox);
+       documentTypes = new JComboBox<>(new String[] {"Passport", "Aadhar Card", "Voter ID", "Driving License"});
+       documentTypes.setFont(new Font("Tahoma", Font.BOLD, 18));
+       documentTypes.setBounds(300, 120, 350, 30);
+       documentTypes.setForeground(Color.WHITE);
+       documentTypes.setBackground(new Color(16,108,115));
+       panel.add(documentTypes);
 
        JLabel labelNumber = new JLabel("Id Number :");
        labelNumber.setBounds(50,160,150,30);
@@ -93,6 +113,9 @@ public class CheckIn extends JFrame implements ActionListener{
        r2.setBackground(new Color(3,45,48));
        r2.setForeground(Color.white);
        panel.add(r2);
+       ButtonGroup genders = new ButtonGroup();
+       genders.add(r1);
+       genders.add(r2);
 
        JLabel labelCountry = new JLabel("Country :");
        labelCountry.setBounds(50,280,150,30);
@@ -111,22 +134,12 @@ public class CheckIn extends JFrame implements ActionListener{
        labelRoom.setFont(new Font("Tahoma", Font.PLAIN, 16));
        labelRoom.setForeground(Color.WHITE);
        panel.add(labelRoom);
-       c1=new Choice();
-       try {
-           Connect c=new Connect();
-           String query="select * from room where availability='Available'";
-           ResultSet rs=c.statement.executeQuery(query);
-           while(rs.next()) {
-               c1.add(rs.getString("roomno"));
-           }
-       } catch (Exception e) {
-           e.printStackTrace();
-       }
-       c1.setBounds(300,320,350,30);
-       c1.setFont(new Font("Tahoma", Font.BOLD, 18));
-       c1.setForeground(Color.WHITE);
-       c1.setBackground(new Color(16,108,115));
-       panel.add(c1);
+       roomNumbers = new JComboBox<>();
+       roomNumbers.setBounds(300,320,350,30);
+       roomNumbers.setFont(new Font("Tahoma", Font.BOLD, 18));
+       roomNumbers.setForeground(Color.WHITE);
+       roomNumbers.setBackground(new Color(16,108,115));
+       panel.add(roomNumbers);
 
        JLabel labelCIS=new JLabel("Checked-In :");
        labelCIS.setBounds(50,360,150,30);
@@ -134,12 +147,11 @@ public class CheckIn extends JFrame implements ActionListener{
        labelCIS.setForeground(Color.WHITE);
        panel.add(labelCIS);
 
-       Date date1=new Date();
-       date=new JLabel(""+date1);
-       date.setBounds(300,360,350,30);
-       date.setForeground(Color.WHITE);
-       date.setFont(new Font("Tahoma", Font.BOLD, 18));
-       panel.add(date);
+       checkInTime = new JLabel(new Date().toString());
+       checkInTime.setBounds(300,360,350,30);
+       checkInTime.setForeground(Color.WHITE);
+       checkInTime.setFont(new Font("Tahoma", Font.BOLD, 18));
+       panel.add(checkInTime);
 
        JLabel labelDeposit=new JLabel("Deposit :");
        labelDeposit.setBounds(50,400,150,30);
@@ -169,47 +181,144 @@ public class CheckIn extends JFrame implements ActionListener{
        back.setForeground(Color.WHITE);
        panel.add(back);
 
+        roomNumbers.addActionListener(event ->
+                add.setEnabled(roomNumbers.isEnabled() && roomNumbers.getSelectedItem() != null));
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setLayout(null);
         setSize(1300,600);
         setLocation(475,85);
+        loadAvailableRooms();
         setVisible(true);
     }
+
     @Override
-    public void actionPerformed(ActionEvent e) {
-        if(e.getSource()==add) {
-            Connect c=new Connect();
-            String id=(String)comboBox.getSelectedItem();
-            String number=textFieldNumber.getText();
-            String name=textFieldName.getText();
-            String rbtn=null;
-            if(r1.isSelected()) {
-                rbtn="Male";
-            } else if(r2.isSelected()) {
-                rbtn="Female";
-            }
-            String country=textFieldCountry.getText();
-            String room=c1.getSelectedItem();
-            String checkin=date.getText();
-            String deposit=textFieldDeposit.getText();
-
-            try{
-            String query1="insert into customer values('"+id+"','"+number+"','"+name+"','"+rbtn+"','"+country+"','"+room+"','"+checkin+"','"+deposit+"')";
-            String query2="update room set availability='Occupied' where roomno='"+room+"'";
-            c.statement.executeUpdate(query1);
-            c.statement.executeUpdate(query2);
-            JOptionPane.showMessageDialog(null, "New Customer Added Successfully");
-            setVisible(false);
-            }catch(Exception ae) {
-                ae.printStackTrace();
-            }
-
-        } else  {
-            setVisible(false);
+    public void actionPerformed(ActionEvent event) {
+        if (event.getSource() == add) {
+            submitCheckIn();
+        } else if (event.getSource() == back) {
+            dispose();
         }
     }
-    
+
+    private void loadAvailableRooms() {
+        String previouslySelected = (String) roomNumbers.getSelectedItem();
+        setRoomSelectionEnabled(false);
+        new SwingWorker<List<String>, Void>() {
+            @Override
+            protected List<String> doInBackground() throws SQLException {
+                return stayService.availableRoomNumbers();
+            }
+
+            @Override
+            protected void done() {
+                if (!isDisplayable()) {
+                    return;
+                }
+                try {
+                    List<String> availableRooms= get();
+                    var model= new DefaultComboBoxModel<>(availableRooms.toArray(String[]::new));
+                    if (previouslySelected != null) {
+                        model.setSelectedItem(availableRooms.contains(previouslySelected)?
+                                previouslySelected : null);
+                    }
+                    roomNumbers.setModel(model);
+                    setRoomSelectionEnabled(!availableRooms.isEmpty());
+                    if (availableRooms.isEmpty()) {
+                        JOptionPane.showMessageDialog(CheckIn.this, "No rooms are currently available.");
+                    }
+                } catch (InterruptedException failure) {
+                    Thread.currentThread().interrupt();
+                    showFailure(failure);
+                } catch (ExecutionException failure) {
+                    showFailure(failure.getCause());
+                }
+            }
+        }.execute();
+    }
+
+    private void submitCheckIn() {
+        final Guest guest;
+        try {
+            String gender= r1.isSelected() ? r1.getText() : r2.isSelected() ? r2.getText() : null;
+            guest= new Guest((String) documentTypes.getSelectedItem(), textFieldNumber.getText(),
+                    textFieldName.getText(), gender, textFieldCountry.getText(),
+                    (String) roomNumbers.getSelectedItem(), new Date().toString(),
+                    new BigDecimal(textFieldDeposit.getText().strip()));
+        } catch (NumberFormatException failure) {
+            JOptionPane.showMessageDialog(this, "Deposit must be a valid non-negative number.",
+                    "Check-in", JOptionPane.WARNING_MESSAGE);
+            textFieldDeposit.requestFocusInWindow();
+            return;
+        } catch (IllegalArgumentException failure) {
+            showFailure(failure);
+            return;
+        }
+
+        checkInTime.setText(guest.checkInTime());
+        setFormEnabled(false);
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws SQLException {
+                stayService.checkIn(guest);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                if (!isDisplayable()) {
+                    return;
+                }
+                try {
+                    get();
+                    JOptionPane.showMessageDialog(CheckIn.this, "New Customer Added Successfully");
+                    dispose();
+                } catch (InterruptedException failure) {
+                    Thread.currentThread().interrupt();
+                    showFailure(failure);
+                    setFormEnabled(true);
+                } catch (ExecutionException failure) {
+                    Throwable cause = failure.getCause();
+                    showFailure(cause);
+                    setFormEnabled(true);
+                    if (cause instanceof IllegalStateException) {
+                        loadAvailableRooms();
+                    }
+                }
+            }
+        }.execute();
+    }
+
+    private void setFormEnabled(boolean enabled) {
+        documentTypes.setEnabled(enabled);
+        textFieldNumber.setEnabled(enabled);
+        textFieldName.setEnabled(enabled);
+        r1.setEnabled(enabled);
+        r2.setEnabled(enabled);
+        textFieldCountry.setEnabled(enabled);
+        textFieldDeposit.setEnabled(enabled);
+        setRoomSelectionEnabled(enabled && roomNumbers.getItemCount() > 0);
+        back.setEnabled(enabled);
+        setDefaultCloseOperation(enabled ? DISPOSE_ON_CLOSE : DO_NOTHING_ON_CLOSE);
+    }
+
+    private void setRoomSelectionEnabled(boolean enabled) {
+        roomNumbers.setEnabled(enabled);
+        add.setEnabled(enabled && roomNumbers.getSelectedItem() != null);
+    }
+
+    private void showFailure(Throwable failure) {
+        if (failure instanceof IllegalArgumentException || failure instanceof IllegalStateException) {
+            JOptionPane.showMessageDialog(this, failure.getMessage(), "Check-in", JOptionPane.WARNING_MESSAGE);
+        } else {
+            LOGGER.log(Level.SEVERE, "Check-in database operation failed", failure);
+            JOptionPane.showMessageDialog(this,
+                    "The database operation could not be completed. Check the application log and database setup.",
+                    "Check-in", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     public static void main(String[] args) {
-        new CheckIn();
+        SwingUtilities.invokeLater(CheckIn::new);
     }
 }
