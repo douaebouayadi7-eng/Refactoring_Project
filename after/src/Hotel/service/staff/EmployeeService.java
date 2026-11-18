@@ -1,5 +1,5 @@
 package Hotel.service.staff;
-
+import java.util.List;
 import Hotel.auth.AuthService.AdminSession;
 import Hotel.domain.staff.EmployeeDetails;
 import Hotel.repository.staff.EmployeeRepository;
@@ -56,5 +56,9 @@ public final class EmployeeService {
             throw new IllegalArgumentException(field + " is required.");
         }
         return value.strip();
+    }
+
+    public List<EmployeeDetails> listEmployees() throws SQLException {
+        return employees.findAll();
     }
 }
