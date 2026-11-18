@@ -61,4 +61,9 @@ public final class EmployeeService {
     public List<EmployeeDetails> listEmployees() throws SQLException {
         return employees.findAll();
     }
+    public List<EmployeeDetails> listManagers() throws SQLException {
+        return employees.findAll().stream()
+                .filter(employee -> "Manager".equals(employee.job()))
+                .toList();
+    }
 }
