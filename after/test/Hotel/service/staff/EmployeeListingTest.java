@@ -74,4 +74,37 @@ class EmployeeListingTest {
         assertEquals("", employee.email());
         assertEquals("000123", employee.aadhar());
     }
+    @Test
+    void returnsOnlyEmployeesWhoseJobIsManager() throws Exception {
+        try (var connection = connections.open();
+             var statement = connection.createStatement()) {
+            statement.executeUpdate("""
+                INSERT INTO employee (name, job, phone, aadhar_card)
+                VALUES ('Malak', 'Manager', '0612345678', '000123'),
+                       ('Douae', 'Front Desk', '0698765432', '000456'),
+                       ('Sam', NULL, NULL, '000789')
+                """);
+        }
+
+        var managers = employees.listManagers();
+
+        assertEquals(1, managers.size());
+        assertEquals("Malak", managers.get(0).name());
+        assertEquals("Manager", managers.get(0).job());
+        assertEquals("0612345678", managers.get(0).phone());
+        assertEquals("000123", managers.get(0).aadhar());
+    }
+
+    @Test
+    void returnsAnEmptyManagerListWhenOnlyOtherJobsExist() throws Exception {
+        try (var connection = connections.open();
+             var statement = connection.createStatement()) {
+            statement.executeUpdate("""
+                INSERT INTO employee (name, job)
+                VALUES ('Sam', 'Front Desk')
+                """);
+        }
+
+        assertTrue(employees.listManagers().isEmpty());
+    }
 }
