@@ -58,6 +58,7 @@ public final class JdbcEmployeeRepository implements EmployeeRepository {
                         result.getString("aadhar_card")
                 ));
             }
+
         }
         return List.copyOf(employees);
     }
