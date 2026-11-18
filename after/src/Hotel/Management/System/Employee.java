@@ -13,6 +13,9 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 public class Employee extends JFrame {
+    private final boolean managersOnly;
+    private final String itemLabel;
+
     private final EmployeeService employees = new EmployeeService(
             new JdbcEmployeeRepository(
                     new SqliteConnectionFactory(Path.of("hotel.db"))
@@ -34,7 +37,14 @@ public class Employee extends JFrame {
     private final JLabel status = new JLabel("Loading employees...");
 
     Employee() {
-        super("Employee Details");
+        this(false);
+    }
+
+    Employee(boolean managersOnly) {
+        super(managersOnly ? "Manager Information" : "Employee Details");
+        this.managersOnly = managersOnly;
+        this.itemLabel = managersOnly ? "manager" : "employee";
+        status.setText(managersOnly ? "Loading managers..." : "Loading employees...");
 
         ImageIcon logo = new ImageIcon(
                 getClass().getResource("/icon/favicon.png")
@@ -46,7 +56,7 @@ public class Employee extends JFrame {
         panel.setBackground(new Color(3, 45, 48));
         setContentPane(panel);
 
-        JLabel title = new JLabel("Employee Details");
+        JLabel title = new JLabel(getTitle());
         title.setFont(new Font("Tahoma", Font.BOLD, 30));
         title.setForeground(Color.WHITE);
         panel.add(title, BorderLayout.NORTH);
@@ -78,7 +88,9 @@ public class Employee extends JFrame {
         new SwingWorker<List<EmployeeDetails>, Void>() {
             @Override
             protected List<EmployeeDetails> doInBackground() throws Exception {
-                return employees.listEmployees();
+                return managersOnly
+                        ? employees.listManagers()
+                        : employees.listEmployees();
             }
 
             @Override
@@ -104,8 +116,8 @@ public class Employee extends JFrame {
                     }
 
                     status.setText(results.isEmpty()
-                            ? "No employees found."
-                            : results.size() + " employee(s)");
+                            ? "No " + itemLabel + "s found."
+                            : results.size() + " " + itemLabel + "(s)");
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     showLoadFailure();
@@ -117,11 +129,11 @@ public class Employee extends JFrame {
     }
 
     private void showLoadFailure() {
-        status.setText("Employees could not be loaded.");
+        status.setText("The " + itemLabel + " list could not be loaded.");
         JOptionPane.showMessageDialog(
                 this,
-                "Could not load employees. Check the database setup.",
-                "Employee Details",
+                "Could not load the " + itemLabel + " list. Check the database setup.",
+                getTitle(),
                 JOptionPane.ERROR_MESSAGE
         );
     }
