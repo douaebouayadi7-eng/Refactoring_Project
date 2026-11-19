@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.util.Date;
 import javax.swing.*;
 
+// too many responsibilities: layout and database rules in the same class
 public class CheckIn extends JFrame implements ActionListener{
 
     JComboBox comboBox;
@@ -18,6 +19,7 @@ public class CheckIn extends JFrame implements ActionListener{
     Choice c1;
     JLabel date;
     JButton add,back;
+    // long method
     public CheckIn() {
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
@@ -87,6 +89,7 @@ public class CheckIn extends JFrame implements ActionListener{
        r1.setBackground(new Color(3,45,48));
        r1.setForeground(Color.white);
        panel.add(r1);
+       // duplicated code: same radio button setup
        r2= new JRadioButton("Female");
        r2.setBounds(400, 240, 350, 30);
        r2.setFont(new Font("Tahoma", Font.BOLD, 18));
@@ -113,6 +116,7 @@ public class CheckIn extends JFrame implements ActionListener{
        panel.add(labelRoom);
        c1=new Choice();
        try {
+           // tight coupling: creates the database helper directly
            Connect c=new Connect();
            String query="select * from room where availability='Available'";
            ResultSet rs=c.statement.executeQuery(query);
@@ -175,6 +179,7 @@ public class CheckIn extends JFrame implements ActionListener{
         setLocation(475,85);
         setVisible(true);
     }
+    // long method
     @Override
     public void actionPerformed(ActionEvent e) {
         if(e.getSource()==add) {
@@ -191,6 +196,7 @@ public class CheckIn extends JFrame implements ActionListener{
             String country=textFieldCountry.getText();
             String room=c1.getSelectedItem();
             String checkin=date.getText();
+            // money as text: deposit has no numeric validation
             String deposit=textFieldDeposit.getText();
 
             try{

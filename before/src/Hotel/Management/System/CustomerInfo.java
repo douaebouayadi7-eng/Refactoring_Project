@@ -17,6 +17,7 @@ import javax.swing.JTable;
 import net.proteanit.sql.DbUtils;
 
 public class CustomerInfo extends JFrame {
+    // long method
     public CustomerInfo() {
 
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
@@ -100,6 +101,7 @@ public class CustomerInfo extends JFrame {
         // panel.add(scrollPane);
 
         try {
+            // tight coupling: creates the database helper directly
             Connect conn = new Connect();
             String query = "SELECT * FROM customer";
             ResultSet rs = conn.statement.executeQuery(query);

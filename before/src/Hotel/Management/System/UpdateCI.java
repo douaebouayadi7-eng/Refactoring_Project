@@ -5,8 +5,10 @@ import java.awt.event.*;
 import java.sql.*;
 import javax.swing.*;
 
+// too many responsibilities: layout, guest updates and billing in one class
 public class UpdateCI extends JFrame implements ActionListener {
 
+    // long method
     public UpdateCI() {
 
         JPanel panel = new JPanel();
@@ -185,6 +187,7 @@ public class UpdateCI extends JFrame implements ActionListener {
                     textFieldDeposit.setText(rs.getString("deposit"));
 
                     String roomNumber = rs.getString("room");
+                    // money as integers: decimal amounts cannot be read
                     int depositPaid = Integer.parseInt(rs.getString("deposit"));
                     Statement st2 = conn.connection.createStatement();
                     String q2 = "select * from room where roomno='" + roomNumber + "'";
@@ -211,6 +214,7 @@ public class UpdateCI extends JFrame implements ActionListener {
         setVisible(true);
     }
 
+    // dead code: empty handler, buttons use their own listeners
     @Override
     public void actionPerformed(ActionEvent e) {}
 

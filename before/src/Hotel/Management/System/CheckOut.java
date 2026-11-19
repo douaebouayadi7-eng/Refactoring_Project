@@ -15,7 +15,9 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
+// too many responsibilities: layout and checkout rules in the same class
 public class CheckOut extends JFrame implements ActionListener{
+    // long method
     public CheckOut(){
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
@@ -45,6 +47,7 @@ public class CheckOut extends JFrame implements ActionListener{
         panel.add(c1);
 
         try {
+            // tight coupling: creates the database helper directly
             Connect conn=new Connect();
             ResultSet rs=conn.statement.executeQuery("select * from customer");
             while(rs.next()){
@@ -163,6 +166,7 @@ public class CheckOut extends JFrame implements ActionListener{
         setLocation(475,85);
         setVisible(true);
     }
+    // dead code: empty handler, buttons use their own listeners
     @Override
     public void actionPerformed(ActionEvent e) {}
     

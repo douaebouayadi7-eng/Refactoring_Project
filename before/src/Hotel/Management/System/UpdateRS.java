@@ -18,6 +18,7 @@ import javax.swing.JTextField;
 
 public class UpdateRS extends JFrame implements ActionListener {
 
+    // long method
     public UpdateRS() {
 
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
@@ -54,6 +55,7 @@ public class UpdateRS extends JFrame implements ActionListener {
         c.setBounds(350, 115, 350, 30);
         panel.add(c);
 
+        // duplicated code: same customer loading as the other forms
         try {
             Connect conn = new Connect();
             String query = "select * from customer";
@@ -111,6 +113,7 @@ public class UpdateRS extends JFrame implements ActionListener {
         Update.setFont(new Font("Tahoma", Font.BOLD, 28));
         Update.setBounds(80, 445, 200, 50);
         Update.addActionListener(e -> {
+            // dead code: unused variable
             String idnumber = c.getSelectedItem();
             String roomNumber = textFieldNumber.getText();
             String availability = textFieldAvl.getText();
@@ -182,6 +185,7 @@ public class UpdateRS extends JFrame implements ActionListener {
         setVisible(true);
     }
 
+    // dead code: empty handler, buttons use their own listeners
     @Override
     public void actionPerformed(ActionEvent e) {}
 

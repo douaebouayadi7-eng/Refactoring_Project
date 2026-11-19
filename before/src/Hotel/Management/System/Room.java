@@ -19,6 +19,7 @@ public class Room extends JFrame{
     JTable table;
     JButton back;
 
+    // long method
     Room(){
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
@@ -45,6 +46,7 @@ public class Room extends JFrame{
     panel.add(table);
 
     try {
+    // tight coupling: creates the database helper directly
     Connect c=new Connect();
     String str="select * from room";
     ResultSet rs=c.statement.executeQuery(str);

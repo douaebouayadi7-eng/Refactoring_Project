@@ -22,6 +22,7 @@ public class RoomSearch extends JFrame implements ActionListener{
     Choice choice;
     JButton search,back;
     JTable table;
+    // long method
     public RoomSearch() {
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
@@ -105,6 +106,7 @@ public class RoomSearch extends JFrame implements ActionListener{
         panel.add(scrollPane);
 
         try {
+            // tight coupling: creates the database helper directly
             Connect conn = new Connect();
             String query = "select * from room";
             ResultSet rs = conn.statement.executeQuery(query);
@@ -135,6 +137,7 @@ public class RoomSearch extends JFrame implements ActionListener{
         setLocation(475,85);
         setVisible(true);
     }
+    // long method
     @Override
     public void actionPerformed(ActionEvent e) {
         if(e.getSource()==search) {
@@ -155,6 +158,7 @@ public class RoomSearch extends JFrame implements ActionListener{
                 }
             }
             else{
+            // duplicated code: same query handling in both branches
             String query1 = "select * from room where bed_type='"+choice.getSelectedItem()+"'";
             String query2 = "select * from room where availability='Available' and bed_type='"+choice.getSelectedItem()+"'";
             try {

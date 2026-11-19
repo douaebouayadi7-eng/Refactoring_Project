@@ -3,10 +3,13 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import javax.swing.*;
+// too many responsibilities: layout and room saving in the same class
 public class AddRoom extends JFrame implements ActionListener{
+    // unclear names
     JTextField t2,t4;
     JComboBox t3,t5,t6;
     JButton b1,b2;
+    // long method
     public AddRoom() {
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
@@ -121,6 +124,7 @@ public class AddRoom extends JFrame implements ActionListener{
                 Connect c=new Connect();
                 String room=t2.getText();
                 String available=(String)t3.getSelectedItem();
+                // money as text: price has no numeric validation
                 String price=t4.getText();
                 String cleaningStatus=(String)t5.getSelectedItem();
                 String bedType=(String)t6.getSelectedItem();
