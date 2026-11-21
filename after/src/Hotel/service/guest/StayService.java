@@ -1,6 +1,7 @@
 package Hotel.service.guest;
 
 import Hotel.domain.guest.Guest;
+import Hotel.domain.guest.StayDetails;
 import Hotel.infrastructure.db.ConnectionFactory;
 import Hotel.repository.guest.GuestRepository;
 import Hotel.repository.room.RoomRepository;
@@ -24,6 +25,48 @@ public final class StayService {
     public List<String> availableRoomNumbers() throws SQLException {
         try (Connection connection = connectionFactory.open()) {
             return rooms.findAvailableRoomNumbers(connection);
+        }
+    }
+
+    public List<String> activeDocumentNumbers() throws SQLException {
+        try (Connection connection = connectionFactory.open()) {
+            return guests.findActiveDocumentNumbers(connection);
+        }
+    }
+
+    public StayDetails stayDetails(String documentNumber) throws SQLException {
+        requireDocumentNumber(documentNumber);
+        try (Connection connection = connectionFactory.open()) {
+            return guests.findStay(connection, documentNumber);
+        }
+    }
+
+    public void checkOut(String documentNumber) throws SQLException {
+        requireDocumentNumber(documentNumber);
+        try (Connection connection = connectionFactory.open()) {
+            connection.setAutoCommit(false);
+            try {
+                StayDetails stay = guests.removeStay(connection, documentNumber);
+                if (stay.roomNumber() == null || stay.roomNumber().isBlank()
+                        || !rooms.releaseIfUnoccupied(connection, stay.roomNumber())) {
+                    throw new IllegalStateException(
+                            "The saved room assignment is inconsistent. Review the guest and room records before checkout.");
+                }
+                connection.commit();
+            } catch (SQLException | RuntimeException failure) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackFailure) {
+                    failure.addSuppressed(rollbackFailure);
+                }
+                throw failure;
+            }
+        }
+    }
+
+    private void requireDocumentNumber(String documentNumber) {
+        if (documentNumber == null || documentNumber.isBlank()) {
+            throw new IllegalArgumentException("Select a guest to check out.");
         }
     }
 

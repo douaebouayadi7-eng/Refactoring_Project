@@ -8,4 +8,6 @@ public interface RoomRepository {
     List<String> findAvailableRoomNumbers(Connection connection) throws SQLException;
 
     boolean occupyIfAvailable(Connection connection, String roomNumber) throws SQLException;
+
+    boolean releaseIfUnoccupied(Connection connection, String roomNumber) throws SQLException;
 }

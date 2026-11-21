@@ -7,6 +7,25 @@ import java.util.List;
 
 public final class JdbcRoomRepository implements RoomRepository {
     @Override
+    public boolean releaseIfUnoccupied(Connection connection, String roomNumber) throws SQLException {
+        try (var statement = connection.prepareStatement("""
+                UPDATE room SET availability = 'Available'
+                WHERE roomno = ? AND availability = 'Occupied'
+                  AND NOT EXISTS (SELECT 1 FROM customer WHERE room = ?)
+                  AND (SELECT COUNT(*) FROM room WHERE roomno = ?) = 1
+                """)) {
+            statement.setString(1, roomNumber);
+            statement.setString(2, roomNumber);
+            statement.setString(3, roomNumber);
+            int changed = statement.executeUpdate();
+            if (changed > 1) {
+                throw new SQLException("Expected to release at most one room.");
+            }
+            return changed == 1;
+        }
+    }
+
+    @Override
     public List<String> findAvailableRoomNumbers(Connection connection) throws SQLException {
         try (var statement = connection.prepareStatement("""
                 SELECT r.roomno FROM room r

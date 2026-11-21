@@ -1,6 +1,7 @@
 package Hotel.service.guest;
 
 import Hotel.domain.guest.Guest;
+import Hotel.domain.guest.StayDetails;
 import Hotel.infrastructure.db.ConnectionFactory;
 import Hotel.infrastructure.db.SqliteConnectionFactory;
 import Hotel.repository.guest.JdbcGuestRepository;
@@ -148,6 +149,187 @@ class StayServiceIntegrationTest {
         assertEquals(1, race(guest("SAME", "101"), guest("SAME", "102")));
         assertEquals("1", scalar("SELECT COUNT(*) FROM customer"));
         assertEquals("1", scalar("SELECT COUNT(*) FROM room WHERE availability='Occupied'"));
+    }
+
+    @Test
+    void checkoutWorksWithoutAPreviousDetailsLookupAndReleasesOnlyTheSavedRoom() throws SQLException {
+        service.checkIn(guest("DOC-1", "101"));
+        service.checkIn(guest("DOC-2", "102"));
+
+        service.checkOut("DOC-1");
+
+        assertEquals(List.of("DOC-2"), service.activeDocumentNumbers());
+        assertEquals("Available", availability("101"));
+        assertEquals("Occupied", availability("102"));
+        assertEquals("Dirty", scalar("SELECT clean_status FROM room WHERE roomno='102'"));
+    }
+
+    @Test
+    void checkoutUsesTheSelectedGuestEvenAfterLookingUpAnotherGuest() throws SQLException {
+        service.checkIn(guest("DOC-1", "101"));
+        service.checkIn(guest("DOC-2", "102"));
+        assertEquals("101", service.stayDetails("DOC-1").roomNumber());
+
+        service.checkOut("DOC-2");
+
+        assertEquals(List.of("DOC-1"), service.activeDocumentNumbers());
+        assertEquals("Occupied", availability("101"));
+        assertEquals("Available", availability("102"));
+        assertEquals("Dirty", scalar("SELECT clean_status FROM room WHERE roomno='102'"));
+    }
+
+    @Test
+    void checkoutRereadsTheAssignmentAfterTheDisplayedDetailsBecomeStale() throws SQLException {
+        service.checkIn(guest("DOC-1", "101"));
+        assertEquals("101", service.stayDetails("DOC-1").roomNumber());
+        execute("UPDATE customer SET room='102' WHERE number='DOC-1'");
+        execute("UPDATE room SET availability='Available' WHERE roomno='101'");
+        execute("UPDATE room SET availability='Occupied' WHERE roomno='102'");
+
+        service.checkOut("DOC-1");
+
+        assertEquals("0", scalar("SELECT COUNT(*) FROM customer"));
+        assertEquals("Available", availability("101"));
+        assertEquals("Available", availability("102"));
+    }
+
+    @Test
+    void rejectsMissingOrAlreadyCheckedOutGuestsWithoutReleasingOtherRooms() throws SQLException {
+        service.checkIn(guest("DOC-1", "101"));
+        assertThrows(IllegalStateException.class, () -> service.checkOut("missing"));
+        assertEquals("Occupied", availability("101"));
+        service.checkOut("DOC-1");
+        service.checkIn(guest("DOC-2", "101"));
+
+        assertThrows(IllegalStateException.class, () -> service.checkOut("DOC-1"));
+        assertThrows(IllegalStateException.class, () -> service.stayDetails("DOC-1"));
+        assertEquals(List.of("DOC-2"), service.activeDocumentNumbers());
+        assertEquals("Occupied", availability("101"));
+    }
+
+    @Test
+    void rejectsDuplicateDocumentsAndRollsBackAllDeletedRows() throws SQLException {
+        service.checkIn(guest("DOC-1", "101"));
+        execute("INSERT INTO customer SELECT document,number,name,gender,country,'102',checkintime,deposit FROM customer");
+        execute("UPDATE room SET availability='Occupied' WHERE roomno='102'");
+
+        assertEquals(List.of("DOC-1"), service.activeDocumentNumbers());
+        assertThrows(IllegalStateException.class, () -> service.stayDetails("DOC-1"));
+        assertThrows(IllegalStateException.class, () -> service.checkOut("DOC-1"));
+        assertEquals("2", scalar("SELECT COUNT(*) FROM customer"));
+        assertEquals("Occupied", availability("101"));
+        assertEquals("Occupied", availability("102"));
+    }
+
+    @Test
+    void doesNotReleaseARoomStillAssignedToAnotherGuest() throws SQLException {
+        service.checkIn(guest("DOC-1", "101"));
+        execute("INSERT INTO customer SELECT document,'OTHER',name,gender,country,room,checkintime,deposit FROM customer");
+
+        assertThrows(IllegalStateException.class, () -> service.checkOut("DOC-1"));
+        assertEquals("2", scalar("SELECT COUNT(*) FROM customer"));
+        assertEquals("Occupied", availability("101"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "DELETE FROM room WHERE roomno='101'",
+            "INSERT INTO room SELECT * FROM room WHERE roomno='101'",
+            "UPDATE room SET availability='Available' WHERE roomno='101'",
+            "UPDATE room SET availability='unknown' WHERE roomno='101'",
+            "UPDATE customer SET room=NULL",
+            "UPDATE customer SET room=' '"
+    })
+    void inconsistentAssignmentsRollBackTheGuestDeletion(String corruption) throws SQLException {
+        service.checkIn(guest("DOC-1", "101"));
+        execute(corruption);
+        String previousRooms = scalar("SELECT COUNT(*) FROM room WHERE availability='Occupied'");
+
+        assertThrows(IllegalStateException.class, () -> service.checkOut("DOC-1"));
+        assertEquals("1", scalar("SELECT COUNT(*) FROM customer WHERE number='DOC-1'"));
+        assertEquals(previousRooms, scalar("SELECT COUNT(*) FROM room WHERE availability='Occupied'"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SELECT RAISE(ABORT, 'fixture rejection')", "SELECT RAISE(IGNORE)"})
+    void failedRoomReleasesRollBackTheGuestDeletion(String triggerBody) throws SQLException {
+        service.checkIn(guest("DOC-1", "101"));
+        execute("CREATE TRIGGER reject_release BEFORE UPDATE ON room BEGIN " + triggerBody + "; END");
+
+        Class<? extends Exception> expected = triggerBody.contains("ABORT")
+                ? SQLException.class : IllegalStateException.class;
+        assertThrows(expected, () -> service.checkOut("DOC-1"));
+        assertEquals("1", scalar("SELECT COUNT(*) FROM customer WHERE number='DOC-1'"));
+        assertEquals("Occupied", availability("101"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SELECT RAISE(ABORT, 'fixture rejection')", "SELECT RAISE(IGNORE)"})
+    void failedGuestDeletionsDoNotReleaseTheRoom(String triggerBody) throws SQLException {
+        service.checkIn(guest("DOC-1", "101"));
+        execute("CREATE TRIGGER reject_checkout BEFORE DELETE ON customer BEGIN " + triggerBody + "; END");
+
+        Class<? extends Exception> expected = triggerBody.contains("ABORT")
+                ? SQLException.class : IllegalStateException.class;
+        assertThrows(expected, () -> service.checkOut("DOC-1"));
+        assertEquals("1", scalar("SELECT COUNT(*) FROM customer WHERE number='DOC-1'"));
+        assertEquals("Occupied", availability("101"));
+    }
+
+    @Test
+    void checkoutTreatsSqlLookingDocumentNumbersAsLiteralData() throws SQLException {
+        String number = "DOC' OR '1'='1";
+        service.checkIn(guest(number, "101"));
+        service.checkIn(guest("OTHER", "102"));
+        assertEquals(new StayDetails(number, "101", "today"), service.stayDetails(number));
+
+        service.checkOut(number);
+
+        assertEquals(List.of("OTHER"), service.activeDocumentNumbers());
+        assertEquals("Available", availability("101"));
+        assertEquals("Occupied", availability("102"));
+    }
+
+    @Test
+    void listsOnlyNonblankDocumentsAndReadsLegacyStaysWithoutParsingMoney() throws SQLException {
+        execute("INSERT INTO customer (number,room,checkintime,deposit) VALUES ('001','101','old time','unknown')");
+        execute("INSERT INTO customer (number) VALUES (NULL),(''),('   ')");
+        execute("UPDATE room SET availability='Occupied' WHERE roomno='101'");
+
+        assertEquals(List.of("001"), service.activeDocumentNumbers());
+        assertEquals(new StayDetails("001", "101", "old time"), service.stayDetails("001"));
+        service.checkOut("001");
+        assertEquals("Available", availability("101"));
+    }
+
+    @Test
+    void concurrentCheckoutsAcceptOnlyOneRequest() throws Exception {
+        service.checkIn(guest("DOC-1", "101"));
+        var executor = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        Callable<Integer> checkout = () -> {
+            ready.countDown();
+            assertTrue(start.await(10, TimeUnit.SECONDS));
+            try {
+                service.checkOut("DOC-1");
+                return 1;
+            } catch (IllegalStateException expectedConflict) {
+                return 0;
+            }
+        };
+        try {
+            var one = executor.submit(checkout);
+            var two = executor.submit(checkout);
+            assertTrue(ready.await(10, TimeUnit.SECONDS), "Both checkout workers should be ready");
+            start.countDown();
+            assertEquals(1, one.get(15, TimeUnit.SECONDS) + two.get(15, TimeUnit.SECONDS));
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+        }
+        assertEquals("0", scalar("SELECT COUNT(*) FROM customer"));
+        assertEquals("Available", availability("101"));
     }
 
     private int race(Guest first, Guest second) throws Exception {
