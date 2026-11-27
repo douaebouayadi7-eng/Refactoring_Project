@@ -2,6 +2,8 @@ package Hotel.service.guest;
 
 import Hotel.domain.guest.Guest;
 import Hotel.domain.guest.StayDetails;
+import Hotel.domain.guest.StaySnapshot;
+import Hotel.domain.guest.StayUpdate;
 import Hotel.infrastructure.db.ConnectionFactory;
 import Hotel.repository.guest.GuestRepository;
 import Hotel.repository.room.RoomRepository;
@@ -188,12 +190,16 @@ class StayServiceTest {
         public List<String> findActiveDocumentNumbers(Connection c) { throw new AssertionError(); }
         public StayDetails findStay(Connection c, String number) { throw new AssertionError(); }
         public StayDetails removeStay(Connection c, String number) throws SQLException { throw new AssertionError(); }
+        public StaySnapshot findSnapshot(Connection c, String number) { throw new AssertionError(); }
+        public boolean updateIfUnchanged(Connection c, StayUpdate update) { throw new AssertionError(); }
     }
 
     private static class RoomRepositoryStub implements RoomRepository {
         public List<String> findAvailableRoomNumbers(Connection c) { throw new AssertionError(); }
         public boolean occupyIfAvailable(Connection c, String number) { throw new AssertionError(); }
         public boolean releaseIfUnoccupied(Connection c, String number) throws SQLException { throw new AssertionError(); }
+        public boolean isOccupiedByGuest(Connection c, String room, String number) { throw new AssertionError(); }
+        public BigDecimal findPrice(Connection c, String number) { throw new AssertionError(); }
     }
 
     private Connection unusedConnection() {
