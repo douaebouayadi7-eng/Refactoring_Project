@@ -1,5 +1,6 @@
 package Hotel.Management.System;
 
+import Hotel.controller.staff.EmployeeListController;
 import Hotel.domain.staff.EmployeeDetails;
 import Hotel.infrastructure.db.SqliteConnectionFactory;
 import Hotel.repository.staff.JdbcEmployeeRepository;
@@ -10,17 +11,9 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
 
-public class Employee extends JFrame {
-    private final boolean managersOnly;
+public class Employee extends JFrame implements EmployeeListController.View {
     private final String itemLabel;
-
-    private final EmployeeService employees = new EmployeeService(
-            new JdbcEmployeeRepository(
-                    new SqliteConnectionFactory(Path.of("hotel.db"))
-            )
-    );
 
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new String[]{
@@ -42,7 +35,6 @@ public class Employee extends JFrame {
 
     Employee(boolean managersOnly) {
         super(managersOnly ? "Manager Information" : "Employee Details");
-        this.managersOnly = managersOnly;
         this.itemLabel = managersOnly ? "manager" : "employee";
         status.setText(managersOnly ? "Loading managers..." : "Loading employees...");
 
@@ -81,54 +73,28 @@ public class Employee extends JFrame {
         setLocationRelativeTo(null);
         setVisible(true);
 
-        loadEmployees();
+        EmployeeService employees = new EmployeeService(
+                new JdbcEmployeeRepository(new SqliteConnectionFactory(Path.of("hotel.db")))
+        );
+        new EmployeeListController(employees, this).load(managersOnly);
     }
 
-    private void loadEmployees() {
-        new SwingWorker<List<EmployeeDetails>, Void>() {
-            @Override
-            protected List<EmployeeDetails> doInBackground() throws Exception {
-                return managersOnly
-                        ? employees.listManagers()
-                        : employees.listEmployees();
-            }
-
-            @Override
-            protected void done() {
-                if (!isDisplayable()) {
-                    return;
-                }
-
-                try {
-                    List<EmployeeDetails> results = get();
-
-                    for (EmployeeDetails employee : results) {
-                        tableModel.addRow(new Object[]{
-                                employee.name(),
-                                employee.age(),
-                                employee.gender(),
-                                employee.job(),
-                                employee.salary(),
-                                employee.phone(),
-                                employee.email(),
-                                employee.aadhar()
-                        });
-                    }
-
-                    status.setText(results.isEmpty()
-                            ? "No " + itemLabel + "s found."
-                            : results.size() + " " + itemLabel + "(s)");
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-                    showLoadFailure();
-                } catch (ExecutionException exception) {
-                    showLoadFailure();
-                }
-            }
-        }.execute();
+    @Override
+    public void showEmployees(List<EmployeeDetails> results) {
+        tableModel.setRowCount(0);
+        for (EmployeeDetails employee : results) {
+            tableModel.addRow(new Object[]{
+                    employee.name(), employee.age(), employee.gender(), employee.job(),
+                    employee.salary(), employee.phone(), employee.email(), employee.aadhar()
+            });
+        }
+        status.setText(results.isEmpty()
+                ? "No " + itemLabel + "s found."
+                : results.size() + " " + itemLabel + "(s)");
     }
 
-    private void showLoadFailure() {
+    @Override
+    public void showLoadFailure() {
         status.setText("The " + itemLabel + " list could not be loaded.");
         JOptionPane.showMessageDialog(
                 this,
