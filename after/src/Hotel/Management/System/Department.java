@@ -1,10 +1,15 @@
 package Hotel.Management.System;
 
+import Hotel.controller.staff.DepartmentListController;
+import Hotel.domain.staff.DepartmentDetails;
+import Hotel.infrastructure.db.SqliteConnectionFactory;
+import Hotel.repository.staff.JdbcDepartmentRepository;
+
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Image;
-import java.awt.event.ActionListener;
-import java.sql.ResultSet;
+import java.nio.file.Path;
+import java.util.List;
 
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -13,9 +18,13 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 
-import net.proteanit.sql.DbUtils;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.table.DefaultTableModel;
 
-public class Department extends JFrame {
+public class Department extends JFrame implements DepartmentListController.View {
+    private final DefaultTableModel tableModel = new DefaultTableModel(new String[]{"Department", "Budget"}, 0);
+
     Department(){
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
@@ -25,7 +34,7 @@ public class Department extends JFrame {
         panel.setLayout(null);
         add(panel);
 
-        JTable table=new JTable();
+        JTable table=new JTable(tableModel);
         table.setBounds(15,80,850,400);
         table.setBackground(new Color(3,45,48));
         table.setRowHeight(25);
@@ -41,27 +50,13 @@ public class Department extends JFrame {
         l1.setBounds(950,200,200,200);
         panel.add(l1);
 
-        try {
-            Connect c=new Connect();
-            String str="select * from department";
-            ResultSet rs=c.statement.executeQuery(str);
-            table.setModel(DbUtils.resultSetToTableModel(rs));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
         JButton back=new JButton("Back");
         back.setBackground(Color.BLACK);
         back.setForeground(Color.WHITE);
         back.setFont(new Font("Tahoma",Font.BOLD,28));
         back.setBounds(200,500,180,50);
         panel.add(back);
-        back.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(java.awt.event.ActionEvent e) {
-                setVisible(false);
-            }
-        });
+        back.addActionListener(event -> dispose());
 
         JLabel dept=new JLabel("Department");
         dept.setBounds(125,55,105,20);
@@ -80,8 +75,26 @@ public class Department extends JFrame {
         setLocation(475,85);
         setSize(1300,600);
         setVisible(true);
+
+        var connections = new SqliteConnectionFactory(Path.of("hotel.db"));
+        new DepartmentListController(new JdbcDepartmentRepository(connections), this).load();
     }
+
+    @Override
+    public void showDepartments(List<DepartmentDetails> departments) {
+        tableModel.setRowCount(0);
+        for (DepartmentDetails department : departments) {
+            tableModel.addRow(new Object[]{department.name(), department.budget()});
+        }
+    }
+
+    @Override
+    public void showLoadFailure() {
+        JOptionPane.showMessageDialog(this, "Could not load departments. Check the database setup.",
+                "Departments", JOptionPane.ERROR_MESSAGE);
+    }
+
     public static void main(String[] args) {
-        new Department();
+        SwingUtilities.invokeLater(Department::new);
     }
 }
