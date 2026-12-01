@@ -1,5 +1,7 @@
 package Hotel.repository.room;
 
+import Hotel.domain.room.RoomStatusSnapshot;
+import Hotel.domain.room.RoomStatusUpdate;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -7,6 +9,12 @@ import java.util.List;
 
 // repository
 public interface RoomRepository {
+    List<String> findRoomNumbers(Connection connection) throws SQLException;
+
+    RoomStatusSnapshot findStatus(Connection connection, String roomNumber) throws SQLException;
+
+    boolean updateStatusIfUnchanged(Connection connection, RoomStatusUpdate update) throws SQLException;
+
     List<String> findAvailableRoomNumbers(Connection connection) throws SQLException;
 
     boolean occupyIfAvailable(Connection connection, String roomNumber) throws SQLException;

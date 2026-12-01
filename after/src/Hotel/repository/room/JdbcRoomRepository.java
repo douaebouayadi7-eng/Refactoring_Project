@@ -1,5 +1,7 @@
 package Hotel.repository.room;
 
+import Hotel.domain.room.RoomStatusSnapshot;
+import Hotel.domain.room.RoomStatusUpdate;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -8,6 +10,82 @@ import java.util.List;
 
 // repository
 public final class JdbcRoomRepository implements RoomRepository {
+    @Override
+    public List<String> findRoomNumbers(Connection connection) throws SQLException {
+        try (var statement= connection.prepareStatement("""
+                SELECT roomno FROM room
+                WHERE roomno IS NOT NULL AND TRIM(roomno) <> ''
+                GROUP BY roomno HAVING COUNT(*) = 1
+                ORDER BY roomno
+                """);
+             var result= statement.executeQuery()) {
+            List<String> numbers= new ArrayList<>();
+            while (result.next()) {
+                String number= result.getString("roomno");
+                if (!number.isBlank()) {
+                    numbers.add(number);
+                }
+            }
+            return List.copyOf(numbers);
+        }
+    }
+
+    @Override
+    public RoomStatusSnapshot findStatus(Connection connection, String roomNumber) throws SQLException {
+        try (var statement= connection.prepareStatement(
+                "SELECT roomno, availability, clean_status FROM room WHERE roomno = ?")) {
+            statement.setString(1, roomNumber);
+            try (var result= statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new IllegalStateException("The room no longer exists. Reload the room list.");
+                }
+                var status= new RoomStatusSnapshot(result.getString("roomno"),
+                        result.getString("availability"), result.getString("clean_status"));
+                if (result.next()) {
+                    throw new IllegalStateException("The room number is duplicated. Review the room records.");
+                }
+                return status;
+            }
+        }
+    }
+
+    @Override
+    public boolean updateStatusIfUnchanged(Connection connection, RoomStatusUpdate update) throws SQLException {
+        // Check for guests while saving, in case someone just checked in.
+        try (var statement= connection.prepareStatement("""
+                UPDATE room SET availability = ?, clean_status = ?
+                WHERE roomno = ? AND availability IS ? AND clean_status IS ?
+                  AND (SELECT COUNT(*) FROM room WHERE roomno = ?) = 1
+                  AND ((availability = 'Available'
+                        AND (SELECT COUNT(*) FROM customer WHERE room = ?) = 0)
+                    OR (availability = 'Occupied'
+                        AND (SELECT COUNT(*) FROM customer WHERE room = ?) = 1))
+                  AND ((? = 'Available'
+                        AND (SELECT COUNT(*) FROM customer WHERE room = ?) = 0)
+                    OR (? = 'Occupied'
+                        AND (SELECT COUNT(*) FROM customer WHERE room = ?) = 1))
+                """)) {
+            var expected= update.expected();
+            statement.setString(1, update.availability());
+            statement.setString(2, update.cleaningStatus());
+            statement.setString(3, expected.roomNumber());
+            statement.setString(4, expected.availability());
+            statement.setString(5, expected.cleaningStatus());
+            statement.setString(6, expected.roomNumber());
+            statement.setString(7, expected.roomNumber());
+            statement.setString(8, expected.roomNumber());
+            statement.setString(9, update.availability());
+            statement.setString(10, expected.roomNumber());
+            statement.setString(11, update.availability());
+            statement.setString(12, expected.roomNumber());
+            int changed= statement.executeUpdate();
+            if (changed > 1) {
+                throw new SQLException("Expected to update at most one room.");
+            }
+            return changed == 1;
+        }
+    }
+
     @Override
     public boolean isOccupiedByGuest(Connection connection, String roomNumber, String documentNumber)
             throws SQLException {
