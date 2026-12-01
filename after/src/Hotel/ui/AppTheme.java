@@ -20,12 +20,12 @@ public final class AppTheme {
     private AppTheme() {}
 
     public static Font bodyFont() {
-        return new Font(Font.DIALOG, Font.PLAIN, 16);
+        return new Font(Font.DIALOG, Font.PLAIN, 20);
     }
 
     public static JLabel heading(String text) {
         JLabel label = new JLabel(text);
-        label.setFont(bodyFont().deriveFont(Font.BOLD, 30f));
+        label.setFont(bodyFont().deriveFont(Font.BOLD, 34f));
         label.setForeground(SURFACE);
         return label;
     }
@@ -49,7 +49,7 @@ public final class AppTheme {
         table.setFont(bodyFont());
         table.setBackground(SURFACE);
         table.setForeground(INK);
-        table.setRowHeight(36);
+        table.setRowHeight(44);
         table.setGridColor(LINE);
         table.setShowVerticalLines(false);
         table.setSelectionBackground(new Color(206, 235, 226));
@@ -60,7 +60,7 @@ public final class AppTheme {
         header.setBackground(TEAL);
         header.setForeground(SURFACE);
         header.setReorderingAllowed(false);
-        header.setPreferredSize(new Dimension(header.getPreferredSize().width, 38));
+        header.setPreferredSize(new Dimension(header.getPreferredSize().width, 46));
         JScrollPane scroll = new JScrollPane(table);
         scroll.setBorder(BorderFactory.createLineBorder(LINE));
         scroll.getViewport().setBackground(SURFACE);
