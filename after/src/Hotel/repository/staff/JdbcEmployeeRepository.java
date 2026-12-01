@@ -1,5 +1,6 @@
 package Hotel.repository.staff;
-
+import java.util.ArrayList;
+import java.util.List;
 import Hotel.domain.staff.EmployeeDetails;
 import Hotel.infrastructure.db.ConnectionFactory;
 
@@ -30,5 +31,35 @@ public final class JdbcEmployeeRepository implements EmployeeRepository {
             statement.setString(8, employee.aadhar());
             statement.executeUpdate();
         }
+    }
+    @Override
+    public List<EmployeeDetails> findAll() throws SQLException {
+        String sql = """
+            SELECT name, age, gender, job, salary, phone, email, aadhar_card
+            FROM employee
+            ORDER BY name, aadhar_card
+            """;
+
+        List<EmployeeDetails> employees = new ArrayList<>();
+
+        try (var connection = connections.open();
+             var statement = connection.prepareStatement(sql);
+             var result = statement.executeQuery()) {
+
+            while (result.next()) {
+                employees.add(new EmployeeDetails(
+                        result.getString("name"),
+                        result.getString("age"),
+                        result.getString("gender"),
+                        result.getString("job"),
+                        result.getString("salary"),
+                        result.getString("phone"),
+                        result.getString("email"),
+                        result.getString("aadhar_card")
+                ));
+            }
+
+        }
+        return List.copyOf(employees);
     }
 }

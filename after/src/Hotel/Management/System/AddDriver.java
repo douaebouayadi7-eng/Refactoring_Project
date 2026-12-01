@@ -1,4 +1,9 @@
 package Hotel.Management.System;
+import Hotel.domain.staff.DriverDetails;
+import Hotel.infrastructure.db.SqliteConnectionFactory;
+import Hotel.repository.staff.JdbcDriverRepository;
+import java.nio.file.Path;
+import java.sql.SQLException;
 import Hotel.auth.AuthService.AdminSession;
 import java.awt.Color;
 import java.awt.Font;
@@ -10,6 +15,8 @@ public class AddDriver extends JFrame implements ActionListener{
     JComboBox genderBox,availablebox;
     JButton add,back;
 
+    private final JdbcDriverRepository drivers = new JdbcDriverRepository(
+            new SqliteConnectionFactory(Path.of("hotel.db")));
     private final AdminSession session;
 
     AddDriver(AdminSession session){
@@ -169,13 +176,12 @@ public class AddDriver extends JFrame implements ActionListener{
             String age = agetext.getText();
             String phone = phonetext.getText();
             try {
-                Connect conn = new Connect();
-                String query = "insert into driver values('"+name+"','"+age+"','"+gender+"','"+phone+"','"+carCompany+"','"+carName+"','"+available+"','"+location+"')";
-                conn.statement.executeUpdate(query);
+                drivers.add(new DriverDetails(name, age, gender, phone, carCompany, carName, available, location));
                 JOptionPane.showMessageDialog(null, "Driver Added Successfully");
                 setVisible(false);
-            } catch (Exception ex) {
-                ex.printStackTrace();
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(this, "Could not save the driver. Check the database setup.",
+                        "Add Driver", JOptionPane.ERROR_MESSAGE);
             }
         } else {
             setVisible(false);

@@ -1,4 +1,5 @@
 package Hotel.Management.System;
+import Hotel.auth.AuthService.AdminSession;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -7,7 +8,10 @@ public class AddRoom extends JFrame implements ActionListener{
     JTextField t2,t4;
     JComboBox t3,t5,t6;
     JButton b1,b2;
-    public AddRoom() {
+    private final AdminSession session;
+
+    public AddRoom(AdminSession session) {
+        this.session = AdminSession.requireActive(session);
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
         JPanel panel=new JPanel();
@@ -117,6 +121,11 @@ public class AddRoom extends JFrame implements ActionListener{
     @Override
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == b1) {
+            if (!AdminSession.isActive(session)) {
+                JOptionPane.showMessageDialog(this, "Sign in as an admin again before saving.");
+                dispose();
+                return;
+            }
             try {
                 Connect c=new Connect();
                 String room=t2.getText();
@@ -135,8 +144,5 @@ public class AddRoom extends JFrame implements ActionListener{
         } else  {
             this.setVisible(false);
         }
-    }
-    public static void main(String[] args) {
-        new AddRoom();
     }
 }

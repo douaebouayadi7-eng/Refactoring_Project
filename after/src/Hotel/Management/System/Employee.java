@@ -1,122 +1,110 @@
 package Hotel.Management.System;
 
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.sql.ResultSet;
+import Hotel.controller.staff.EmployeeListController;
+import Hotel.domain.staff.EmployeeDetails;
+import Hotel.infrastructure.db.SqliteConnectionFactory;
+import Hotel.repository.staff.JdbcEmployeeRepository;
+import Hotel.service.staff.EmployeeService;
+
 import javax.swing.*;
-import javax.swing.table.TableColumnModel;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.nio.file.Path;
+import java.util.List;
 
-import net.proteanit.sql.DbUtils;
+public class Employee extends JFrame implements EmployeeListController.View {
+    private final String itemLabel;
 
-public class Employee extends JFrame implements ActionListener{
-    Employee(){
-        ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
+    private final DefaultTableModel tableModel = new DefaultTableModel(
+            new String[]{
+                    "Name", "Age", "Gender", "Job",
+                    "Salary", "Phone", "Email", "Aadhar"
+            }, 0
+    ) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+
+    private final JLabel status = new JLabel("Loading employees...");
+
+    Employee() {
+        this(false);
+    }
+
+    Employee(boolean managersOnly) {
+        super(managersOnly ? "Manager Information" : "Employee Details");
+        this.itemLabel = managersOnly ? "manager" : "employee";
+        status.setText(managersOnly ? "Loading managers..." : "Loading employees...");
+
+        ImageIcon logo = new ImageIcon(
+                getClass().getResource("/icon/favicon.png")
+        );
         setIconImage(logo.getImage());
-        JPanel panel=new JPanel();
-        panel.setBounds(5,5,1290,590);
-        panel.setBackground(new Color(3,45,48));
-        panel.setLayout(null);
-        add(panel);
 
-        JLabel title = new JLabel("Employee Details");
-        title.setBounds(400, 5, 300, 50);
+        JPanel panel = new JPanel(new BorderLayout(15, 15));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        panel.setBackground(new Color(3, 45, 48));
+        setContentPane(panel);
+
+        JLabel title = new JLabel(getTitle());
         title.setFont(new Font("Tahoma", Font.BOLD, 30));
         title.setForeground(Color.WHITE);
-        panel.add(title);
+        panel.add(title, BorderLayout.NORTH);
 
-        JTable table=new JTable();
-        table.setBounds(15,100,1250,410);
-        table.setBackground(new Color(3,45,48));
+        JTable table = new JTable(tableModel);
         table.setRowHeight(25);
-        table.setForeground(Color.WHITE);
-        table.setFont(new Font("Serif",Font.BOLD,14));
-        table.setEnabled(false);
-        panel.add(table);
-        
+        table.setFont(new Font("Serif", Font.PLAIN, 14));
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
 
+        JButton back = new JButton("Back");
+        back.addActionListener(event -> dispose());
 
-        try {
-            Connect c=new Connect();
-            String query="select * from employee";
-            ResultSet rs=c.statement.executeQuery(query);
-            table.setModel(DbUtils.resultSetToTableModel(rs));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        status.setForeground(Color.WHITE);
+        footer.add(status, BorderLayout.CENTER);
+        footer.add(back, BorderLayout.EAST);
+        panel.add(footer, BorderLayout.SOUTH);
 
-        JButton back=new JButton("Back");
-        back.setFont(new Font("Tahoma", Font.BOLD, 28));
-        back.setBackground(Color.BLACK);
-        back.setForeground(Color.WHITE);
-        back.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                setVisible(false);
-            }
-        });
-        back.setBounds(320, 510, 200, 50);
-        panel.add(back);
-
-        JLabel name=new JLabel("Name");
-        name.setBounds(41,65,70,19);
-        name.setForeground(Color.WHITE);
-        name.setFont(new Font("Tahoma",Font.BOLD,18));
-        panel.add(name);
-
-        JLabel age=new JLabel("Age");
-        age.setBounds(200,65,70,19);
-        age.setForeground(Color.WHITE);
-        age.setFont(new Font("Tahoma",Font.BOLD,18));
-        panel.add(age);
-
-        JLabel gender=new JLabel("Gender");
-        gender.setBounds(350,65,70,19);
-        gender.setForeground(Color.WHITE);
-        gender.setFont(new Font("Tahoma",Font.BOLD,18));
-        panel.add(gender);
-
-        JLabel job=new JLabel("Job");
-        job.setBounds(500,65,70,19);
-        job.setForeground(Color.WHITE);
-        job.setFont(new Font("Tahoma",Font.BOLD,18));
-        panel.add(job);
-
-        JLabel salary=new JLabel("Salary");
-        salary.setBounds(650,65,70,19); 
-        salary.setForeground(Color.WHITE);
-        salary.setFont(new Font("Tahoma",Font.BOLD,18));
-        panel.add(salary);
-
-        JLabel phone=new JLabel("Phone");
-        phone.setBounds(820,65,70,19);
-        phone.setForeground(Color.WHITE);
-        phone.setFont(new Font("Tahoma",Font.BOLD,18));
-        panel.add(phone);
-
-        JLabel email=new JLabel("Email");
-        email.setBounds(980,65,70,19);
-        email.setForeground(Color.WHITE);
-        email.setFont(new Font("Tahoma",Font.BOLD,18));
-        panel.add(email);
-
-        JLabel aadhar=new JLabel("Aadhar"); 
-        aadhar.setBounds(1135,65,70,19);
-        aadhar.setForeground(Color.WHITE);
-        aadhar.setFont(new Font("Tahoma",Font.BOLD,18));
-        panel.add(aadhar);
-
-        setUndecorated(true);
-        setLayout(null);
-        setSize(1300,600);
-        setLocation(475,85);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        setSize(1300, 600);
+        setLocationRelativeTo(null);
         setVisible(true);
+
+        EmployeeService employees = new EmployeeService(
+                new JdbcEmployeeRepository(new SqliteConnectionFactory(Path.of("hotel.db")))
+        );
+        new EmployeeListController(employees, this).load(managersOnly);
     }
-        @Override
-        public void actionPerformed(ActionEvent e) {}
+
+    @Override
+    public void showEmployees(List<EmployeeDetails> results) {
+        tableModel.setRowCount(0);
+        for (EmployeeDetails employee : results) {
+            tableModel.addRow(new Object[]{
+                    employee.name(), employee.age(), employee.gender(), employee.job(),
+                    employee.salary(), employee.phone(), employee.email(), employee.aadhar()
+            });
+        }
+        status.setText(results.isEmpty()
+                ? "No " + itemLabel + "s found."
+                : results.size() + " " + itemLabel + "(s)");
+    }
+
+    @Override
+    public void showLoadFailure() {
+        status.setText("The " + itemLabel + " list could not be loaded.");
+        JOptionPane.showMessageDialog(
+                this,
+                "Could not load the " + itemLabel + " list. Check the database setup.",
+                getTitle(),
+                JOptionPane.ERROR_MESSAGE
+        );
+    }
+
     public static void main(String[] args) {
-        new Employee();
+        SwingUtilities.invokeLater(Employee::new);
     }
-    
 }

@@ -1,11 +1,15 @@
 package Hotel.Management.System;
 
+import Hotel.controller.staff.PickupController;
+import Hotel.domain.staff.DriverDetails;
+import Hotel.infrastructure.db.SqliteConnectionFactory;
+import Hotel.repository.staff.JdbcDriverRepository;
+
 import java.awt.Choice;
 import java.awt.Color;
 import java.awt.Font;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.sql.ResultSet;
+import java.nio.file.Path;
+import java.util.List;
 
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -15,9 +19,16 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 
-import net.proteanit.sql.DbUtils;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.table.DefaultTableModel;
 
-public class PickUP extends JFrame implements ActionListener{
+public class PickUP extends JFrame implements PickupController.View {
+    private final Choice cars = new Choice();
+    private final JButton search = new JButton("Search");
+    private final DefaultTableModel model = new DefaultTableModel(
+            new String[]{"name", "age", "gender", "phone", "carc", "carn", "avl", "loc"}, 0);
+
     public PickUP() {
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
@@ -39,25 +50,14 @@ public class PickUP extends JFrame implements ActionListener{
         toc.setBounds(75, 100, 125, 30);
         panel.add(toc);
 
-        Choice c=new Choice();
-        c.setBounds(228, 105, 200, 30);
-        c.setFont(new Font("Tahoma", Font.BOLD, 18));
-        c.setBackground(new Color(3,45,48));
-        c.setForeground(Color.WHITE);
-        c.add("All");
-        panel.add(c);
+        cars.setBounds(228, 105, 200, 30);
+        cars.setFont(new Font("Tahoma", Font.BOLD, 18));
+        cars.setBackground(new Color(3,45,48));
+        cars.setForeground(Color.WHITE);
+        cars.add("All");
+        panel.add(cars);
 
-        try {
-            Connect conn= new Connect();
-            ResultSet rs= conn.statement.executeQuery("select * from driver where avl='Yes'");
-            while(rs.next()) {
-                c.add(rs.getString("carn"));
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        
-        JTable table = new JTable();
+        JTable table = new JTable(model);
         table.setRowHeight(28);
         table.setFont(new Font("Tahoma",Font.PLAIN,18));
         table.setBounds(50, 180, 1180, 250);
@@ -73,14 +73,6 @@ public class PickUP extends JFrame implements ActionListener{
         scrollPane.setBackground(new Color(3,45,48)); 
         scrollPane.setBounds(45, 180, 1180, 250);
         panel.add(scrollPane);
-
-        try {
-            Connect conn= new Connect();
-            ResultSet rs= conn.statement.executeQuery("select * from driver where avl='Yes'");
-            table.setModel(DbUtils.resultSetToTableModel(rs));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
 
         JLabel driverName=new JLabel("Driver Name");
         driverName.setFont(new Font("Tahoma", Font.BOLD, 20));
@@ -136,43 +128,21 @@ public class PickUP extends JFrame implements ActionListener{
         note.setBounds(50, 520, 450, 30);
         panel.add(note);
 
-        JButton search=new JButton("Search");
+        var drivers = new JdbcDriverRepository(new SqliteConnectionFactory(Path.of("hotel.db")));
+        var controller = new PickupController(drivers, this);
         search.setFont(new Font("Tahoma", Font.BOLD, 28));
         search.setBackground(Color.BLACK);
         search.setForeground(Color.WHITE);
         search.setBounds(90, 445, 200, 50);
-        search.addActionListener(new ActionListener(){
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                String type=c.getSelectedItem();
-                try {
-                    Connect conn= new Connect();
-                    String query;
-                    if(type.equals("All")) {
-                        query="select * from driver where avl='Yes'";
-                    } else {
-                        query="select * from driver where carn='"+type+"' AND avl='Yes'";
-                    }
-                    ResultSet rs= conn.statement.executeQuery(query);
-                    table.setModel(DbUtils.resultSetToTableModel(rs));
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                }
-            }
-
-        });
+        search.addActionListener(event -> controller.search(
+                cars.getSelectedIndex() == 0 ? null : cars.getSelectedItem()));
         panel.add(search);
 
         JButton back=new JButton("Back");
         back.setFont(new Font("Tahoma", Font.BOLD, 28));
         back.setBackground(Color.BLACK);
         back.setForeground(Color.WHITE);
-        back.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                setVisible(false);
-            }
-        });
+        back.addActionListener(event -> dispose());
         back.setBounds(320, 445, 200, 50);
         panel.add(back);
 
@@ -181,10 +151,33 @@ public class PickUP extends JFrame implements ActionListener{
         setSize( 1300, 600);
         setLocation(475,85);
         setVisible(true);
+        controller.open();
     }
+
     @Override
-    public void actionPerformed(ActionEvent e) {}
+    public void setLoading(boolean loading) {
+        search.setEnabled(!loading);
+    }
+
+    @Override
+    public void showDrivers(List<DriverDetails> drivers, boolean populateCarChoices) {
+        model.setRowCount(0);
+        for (var driver : drivers) {
+            model.addRow(new Object[]{driver.name(), driver.age(), driver.gender(), driver.phone(),
+                    driver.carCompany(), driver.carName(), driver.available(), driver.location()});
+            if (populateCarChoices && driver.carName() != null) {
+                cars.add(driver.carName());
+            }
+        }
+    }
+
+    @Override
+    public void showLoadFailure() {
+        JOptionPane.showMessageDialog(this, "Could not load available drivers. Check the database setup.",
+                "Pick Up Service", JOptionPane.ERROR_MESSAGE);
+    }
+
     public static void main(String[] args) {
-        new PickUP();
+        SwingUtilities.invokeLater(PickUP::new);
     }
 }

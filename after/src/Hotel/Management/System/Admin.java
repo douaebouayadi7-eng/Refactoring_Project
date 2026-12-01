@@ -108,7 +108,7 @@ public class Admin extends JFrame implements ActionListener{
         if(e.getSource()==add_emp){
             new AddEmployee(session);
         }else if(e.getSource()==add_room){
-            new AddRoom();
+            new AddRoom(session);
         }else if(e.getSource()==add_drivers){
             new AddDriver(session);
         }else if(e.getSource()==Logout){
