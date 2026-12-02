@@ -1,28 +1,47 @@
 package Hotel.Management.System;
-import java.awt.Choice;
+
+import Hotel.controller.room.RoomSearchController;
+import Hotel.domain.room.RoomDetails;
+import Hotel.domain.room.RoomSummary;
+import Hotel.infrastructure.db.SqliteConnectionFactory;
+import Hotel.repository.room.JdbcRoomRepository;
+import Hotel.service.room.RoomService;
 import java.awt.Color;
 import java.awt.Font;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.sql.ResultSet;
-
+import java.nio.file.Path;
+import java.util.List;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
+import javax.swing.table.DefaultTableModel;
 
-import net.proteanit.sql.DbUtils;
-public class RoomSearch extends JFrame implements ActionListener{
-    JCheckBox checkBox;
-    Choice choice;
-    JButton search,back;
-    JTable table;
+public class RoomSearch extends JFrame implements RoomSearchController.View {
+    private final JCheckBox availableOnly= new JCheckBox("Only Display Available");
+    private final JComboBox<String> bedType= new JComboBox<>();
+    private final JButton search= new JButton("Search");
+    private final JLabel status= new JLabel("Loading rooms...");
+    private final DefaultTableModel model= new DefaultTableModel(
+            new String[]{"Room Number", "Availability", "Price", "Clean Status", "Bed Type"}, 0) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+
     public RoomSearch() {
+        this(new RoomService(new SqliteConnectionFactory(Path.of("hotel.db")), new JdbcRoomRepository()));
+    }
+
+    // dependency injection
+    RoomSearch(RoomService roomService) {
         ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
         JPanel panel = new JPanel();
@@ -37,94 +56,55 @@ public class RoomSearch extends JFrame implements ActionListener{
         searchRoom.setFont(new Font("Tahoma", Font.BOLD, 40));
         panel.add(searchRoom);
 
-        JLabel bedType = new JLabel("Room Bed Type:");
-        bedType.setFont(new Font("Tahoma", Font.PLAIN, 16));
-        bedType.setForeground(Color.WHITE);
-        bedType.setBounds(100, 115, 120, 30);
+        JLabel bedLabel= new JLabel("Room Bed Type:");
+        bedLabel.setFont(new Font("Tahoma", Font.PLAIN, 16));
+        bedLabel.setForeground(Color.WHITE);
+        bedLabel.setBounds(100, 115, 120, 30);
+        bedLabel.setLabelFor(bedType);
+        panel.add(bedLabel);
+
+        availableOnly.setFont(new Font("Tahoma", Font.PLAIN, 16));
+        availableOnly.setBounds(550, 115, 240, 30);
+        availableOnly.setForeground(Color.WHITE);
+        availableOnly.setBackground(new Color(3,45,48));
+        panel.add(availableOnly);
+
+        bedType.addItem("All");
+        RoomDetails.BED_TYPES.forEach(bedType::addItem);
+        bedType.setBounds(230, 118, 200, 30);
         panel.add(bedType);
 
-        JLabel roomNo=new JLabel("Room Number");
-        roomNo.setFont(new Font("Tahoma", Font.BOLD, 20));
-        roomNo.setForeground(Color.WHITE);
-        roomNo.setBounds(68, 164, 150, 30);
-        panel.add(roomNo);
-
-        JLabel availability=new JLabel("Availability");;
-        availability.setFont(new Font("Tahoma", Font.BOLD, 20));
-        availability.setForeground(Color.WHITE);
-        availability.setBounds(254, 164, 150, 30);
-        panel.add(availability);
-
-        JLabel price=new JLabel("Price");
-        price.setFont(new Font("Tahoma", Font.BOLD, 20));
-        price.setForeground(Color.WHITE);
-        price.setBounds(408, 164, 150, 30);
-        panel.add(price);
-
-        JLabel status=new JLabel("Clean Status");
-        status.setFont(new Font("Tahoma", Font.BOLD, 20));
-        status.setForeground(Color.WHITE);
-        status.setBounds(560, 164, 180, 30);
-        panel.add(status);
-
-        JLabel bed=new JLabel("Bed Type");;
-        bed.setFont(new Font("Tahoma", Font.BOLD, 20));
-        bed.setForeground(Color.WHITE);
-        bed.setBounds(762, 164, 150, 30);
-        panel.add(bed);
-
-        checkBox = new JCheckBox("Only Display Available");
-        checkBox.setFont(new Font("Tahoma", Font.PLAIN, 16));
-        checkBox.setBounds(550, 115, 200, 30);
-        checkBox.setForeground(Color.white);
-        checkBox.setBackground(new Color(3,45,48));
-        panel.add(checkBox);
-
-        choice= new Choice();
-        choice.add("All");
-        choice.add("Single Bed");
-        choice.add("Double Bed");
-        choice.add("Suite");
-        choice.setBounds(230, 118, 200, 30);
-        panel.add(choice);
-
-        table = new JTable();
-        table.setBounds(65, 200, 820, 250);
+        JTable table= new JTable(model);
         table.setBackground(new Color(3,45,48));
         table.setRowHeight(28);
         table.setFont(new Font("Serif",Font.PLAIN,24));
         table.setForeground(Color.WHITE);
         table.getTableHeader().setBackground(new Color(3,45,48));
-        table.getTableHeader().setForeground(new Color(3,45,48));
-        panel.add(table);
+        table.getTableHeader().setForeground(Color.WHITE);
 
-        JScrollPane scrollPane = new JScrollPane();
-        scrollPane.setViewportView(table);  
-        scrollPane.setBackground(new Color(3,45,48)); 
-        scrollPane.setBounds(65, 200, 820, 250);
+        JScrollPane scrollPane= new JScrollPane(table);
+        scrollPane.getViewport().setBackground(new Color(3,45,48));
+        scrollPane.setBounds(65, 175, 1100, 270);
         panel.add(scrollPane);
 
-        try {
-            Connect conn = new Connect();
-            String query = "select * from room";
-            ResultSet rs = conn.statement.executeQuery(query);
-            table.setModel(DbUtils.resultSetToTableModel(rs));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        status.setForeground(Color.WHITE);
+        status.setBounds(65, 520, 1100, 30);
+        panel.add(status);
 
-        search= new JButton("Search");
+        var controller= new RoomSearchController(roomService, this);
         search.setFont(new Font("Tahoma",Font.BOLD,25));
         search.setBounds(80, 454, 200, 50);
         search.setBackground(Color.BLACK);
-        search.addActionListener(this);
+        // observer
+        search.addActionListener(event -> controller.search(
+                bedType.getSelectedIndex() == 0 ? null : (String) bedType.getSelectedItem(), availableOnly.isSelected()));
         search.setForeground(Color.WHITE);
         panel.add(search);
 
-        back= new JButton("Back");
+        JButton back= new JButton("Back");
         back.setFont(new Font("Tahoma",Font.BOLD,25));
         back.setBounds(325, 454, 200, 50);
-        back.addActionListener(this);
+        back.addActionListener(event -> dispose());
         back.setBackground(Color.BLACK);
         back.setForeground(Color.WHITE);
         panel.add(back);
@@ -133,49 +113,41 @@ public class RoomSearch extends JFrame implements ActionListener{
         setLayout(null);
         setSize( 1300, 600);
         setLocation(475,85);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setVisible(true);
+        controller.search(null, false);
     }
+
     @Override
-    public void actionPerformed(ActionEvent e) {
-        if(e.getSource()==search) {
-            if(choice.getSelectedItem().equals("All")) {
-                String query = "select * from room";
-                String query1 = "select * from room where availability='Available'";
-                try {
-                    Connect conn = new Connect();
-                    ResultSet rs;
-                    if(checkBox.isSelected()) {
-                        rs = conn.statement.executeQuery(query1);
-                    } else {
-                        rs = conn.statement.executeQuery(query);
-                    }
-                    table.setModel(DbUtils.resultSetToTableModel(rs));
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                }
-            }
-            else{
-            String query1 = "select * from room where bed_type='"+choice.getSelectedItem()+"'";
-            String query2 = "select * from room where availability='Available' and bed_type='"+choice.getSelectedItem()+"'";
-            try {
-                Connect conn = new Connect();
-                ResultSet rs;
-                if(checkBox.isSelected()) {
-                    rs = conn.statement.executeQuery(query2);
-                } else {
-                    rs = conn.statement.executeQuery(query1);
-                }
-                table.setModel(DbUtils.resultSetToTableModel(rs));
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
+    public void setLoading(boolean loading) {
+        search.setEnabled(!loading);
+        bedType.setEnabled(!loading);
+        availableOnly.setEnabled(!loading);
+        if (loading) {
+            model.setRowCount(0);
+            status.setText("Loading rooms...");
         }
     }
-        else {
-            setVisible(false);
+
+    @Override
+    public void showRooms(List<RoomSummary> rooms) {
+        model.setRowCount(0);
+        for (RoomSummary room : rooms) {
+            model.addRow(new Object[]{room.roomNumber(), room.availability(), room.price(),
+                    room.cleaningStatus(), room.bedType()});
         }
+        status.setText(rooms.isEmpty() ? "No rooms found." : rooms.size() + " room(s) found.");
     }
+
+    @Override
+    public void showLoadFailure() {
+        model.setRowCount(0);
+        status.setText("Could not load rooms.");
+        JOptionPane.showMessageDialog(this, "Could not load rooms. Check the database setup and try again.",
+                "Room search", JOptionPane.ERROR_MESSAGE);
+    }
+
     public static void main(String[] args) {
-        new RoomSearch();
+        SwingUtilities.invokeLater(RoomSearch::new);
     }
 }
