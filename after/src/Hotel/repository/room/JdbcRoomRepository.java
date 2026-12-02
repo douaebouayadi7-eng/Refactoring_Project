@@ -3,6 +3,7 @@ package Hotel.repository.room;
 import Hotel.domain.room.RoomDetails;
 import Hotel.domain.room.RoomStatusSnapshot;
 import Hotel.domain.room.RoomStatusUpdate;
+import Hotel.domain.room.RoomSummary;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -11,6 +12,31 @@ import java.util.List;
 
 // repository
 public final class JdbcRoomRepository implements RoomRepository {
+    @Override
+    public List<RoomSummary> findRooms(Connection connection, String bedType, boolean availableOnly) throws SQLException {
+        String sql= "SELECT roomno, availability, price, clean_status, bed_type FROM room WHERE 1 = 1";
+        if (bedType != null) {
+            sql+= " AND bed_type = ?";
+        }
+        if (availableOnly) {
+            sql+= " AND availability = 'Available'";
+        }
+        sql+= " ORDER BY roomno";
+        try (var statement= connection.prepareStatement(sql)) {
+            if (bedType != null) {
+                statement.setString(1, bedType);
+            }
+            try (var result= statement.executeQuery()) {
+                List<RoomSummary> rooms= new ArrayList<>();
+                while (result.next()) {
+                    rooms.add(new RoomSummary(result.getString("roomno"), result.getString("availability"),
+                            result.getString("price"), result.getString("clean_status"), result.getString("bed_type")));
+                }
+                return List.copyOf(rooms);
+            }
+        }
+    }
+
     @Override
     public boolean addIfAbsent(Connection connection, RoomDetails room) throws SQLException {
         // Check the number while saving so two requests cannot add the same room.

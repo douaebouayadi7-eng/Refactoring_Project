@@ -4,6 +4,7 @@ import Hotel.auth.AuthService.AdminSession;
 import Hotel.domain.room.RoomDetails;
 import Hotel.domain.room.RoomStatusSnapshot;
 import Hotel.domain.room.RoomStatusUpdate;
+import Hotel.domain.room.RoomSummary;
 import Hotel.infrastructure.db.ConnectionFactory;
 import Hotel.infrastructure.db.TransactionTemplate;
 import Hotel.repository.room.RoomRepository;
@@ -22,6 +23,15 @@ public final class RoomService {
         this.connections= Objects.requireNonNull(connections);
         this.transactions= new TransactionTemplate(connections);
         this.rooms= Objects.requireNonNull(rooms);
+    }
+
+    public List<RoomSummary> search(String bedType, boolean availableOnly) throws SQLException {
+        if (bedType != null && !RoomDetails.BED_TYPES.contains(bedType)) {
+            throw new IllegalArgumentException("Select a valid bed type or All.");
+        }
+        try (var connection= connections.open()) {
+            return rooms.findRooms(connection, bedType, availableOnly);
+        }
     }
 
     public void add(AdminSession session, RoomDetails room) throws SQLException {
