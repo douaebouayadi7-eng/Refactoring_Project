@@ -4,6 +4,7 @@ import Hotel.domain.guest.Guest;
 import Hotel.domain.guest.StayDetails;
 import Hotel.domain.guest.StaySnapshot;
 import Hotel.domain.guest.StayUpdate;
+import Hotel.domain.room.RoomDetails;
 import Hotel.domain.room.RoomStatusSnapshot;
 import Hotel.domain.room.RoomStatusUpdate;
 import Hotel.infrastructure.db.ConnectionFactory;
@@ -197,6 +198,7 @@ class StayServiceTest {
     }
 
     private static class RoomRepositoryStub implements RoomRepository {
+        public boolean addIfAbsent(Connection c, RoomDetails room) { throw new AssertionError(); }
         public List<String> findRoomNumbers(Connection c) { throw new AssertionError(); }
         public RoomStatusSnapshot findStatus(Connection c, String number) { throw new AssertionError(); }
         public boolean updateStatusIfUnchanged(Connection c, RoomStatusUpdate update) { throw new AssertionError(); }

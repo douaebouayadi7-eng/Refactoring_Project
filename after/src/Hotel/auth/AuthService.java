@@ -25,7 +25,7 @@ public final class AuthService {
     }
 
     public static final class AdminSession {
-        private boolean active = true;
+        private volatile boolean active = true;
 
         private AdminSession() {
         }

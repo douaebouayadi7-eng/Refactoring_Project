@@ -1,5 +1,6 @@
 package Hotel.repository.room;
 
+import Hotel.domain.room.RoomDetails;
 import Hotel.domain.room.RoomStatusSnapshot;
 import Hotel.domain.room.RoomStatusUpdate;
 import java.math.BigDecimal;
@@ -10,6 +11,29 @@ import java.util.List;
 
 // repository
 public final class JdbcRoomRepository implements RoomRepository {
+    @Override
+    public boolean addIfAbsent(Connection connection, RoomDetails room) throws SQLException {
+        // Check the number while saving so two requests cannot add the same room.
+        try (var statement= connection.prepareStatement("""
+                INSERT INTO room (roomno, availability, price, clean_status, bed_type)
+                SELECT ?, 'Available', ?, ?, ?
+                WHERE NOT EXISTS (SELECT 1 FROM room WHERE roomno = ?)
+                  AND NOT EXISTS (SELECT 1 FROM customer WHERE room = ?)
+                """)) {
+            statement.setString(1, room.roomNumber());
+            statement.setString(2, room.price().toPlainString());
+            statement.setString(3, room.cleaningStatus());
+            statement.setString(4, room.bedType());
+            statement.setString(5, room.roomNumber());
+            statement.setString(6, room.roomNumber());
+            int added= statement.executeUpdate();
+            if (added > 1) {
+                throw new SQLException("Expected to add at most one room.");
+            }
+            return added == 1;
+        }
+    }
+
     @Override
     public List<String> findRoomNumbers(Connection connection) throws SQLException {
         try (var statement= connection.prepareStatement("""
