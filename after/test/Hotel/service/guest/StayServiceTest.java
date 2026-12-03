@@ -1,6 +1,7 @@
 package Hotel.service.guest;
 
 import Hotel.domain.guest.Guest;
+import Hotel.domain.guest.GuestSummary;
 import Hotel.domain.guest.StayDetails;
 import Hotel.domain.guest.StaySnapshot;
 import Hotel.domain.guest.StayUpdate;
@@ -189,6 +190,7 @@ class StayServiceTest {
     }
 
     private static class GuestRepositoryStub implements GuestRepository {
+        public List<GuestSummary> findAll(Connection c) { throw new AssertionError(); }
         public boolean existsByDocumentNumber(Connection c, String number) { throw new AssertionError(); }
         public void add(Connection c, Guest guest) throws SQLException { throw new AssertionError(); }
         public List<String> findActiveDocumentNumbers(Connection c) { throw new AssertionError(); }

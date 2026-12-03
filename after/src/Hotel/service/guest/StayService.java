@@ -1,6 +1,7 @@
 package Hotel.service.guest;
 
 import Hotel.domain.guest.Guest;
+import Hotel.domain.guest.GuestSummary;
 import Hotel.domain.guest.StayDetails;
 import Hotel.domain.guest.StayEditDetails;
 import Hotel.domain.guest.StayUpdate;
@@ -32,6 +33,12 @@ public final class StayService {
     public List<String> availableRoomNumbers() throws SQLException {
         try (Connection connection = connectionFactory.open()) {
             return rooms.findAvailableRoomNumbers(connection);
+        }
+    }
+
+    public List<GuestSummary> listGuests() throws SQLException {
+        try (Connection connection= connectionFactory.open()) {
+            return guests.findAll(connection);
         }
     }
 

@@ -1,6 +1,7 @@
 package Hotel.repository.guest;
 
 import Hotel.domain.guest.Guest;
+import Hotel.domain.guest.GuestSummary;
 import Hotel.domain.guest.StayDetails;
 import Hotel.domain.guest.StaySnapshot;
 import Hotel.domain.guest.StayUpdate;
@@ -12,6 +13,24 @@ import java.util.List;
 
 // repository
 public final class JdbcGuestRepository implements GuestRepository {
+    @Override
+    public List<GuestSummary> findAll(Connection connection) throws SQLException {
+        try (var statement= connection.prepareStatement("""
+                SELECT document, number, name, gender, country, room, checkintime, deposit
+                FROM customer
+                ORDER BY name, number, room
+                """);
+             var result= statement.executeQuery()) {
+            List<GuestSummary> guests= new ArrayList<>();
+            while (result.next()) {
+                guests.add(new GuestSummary(result.getString("document"), result.getString("number"),
+                        result.getString("name"), result.getString("gender"), result.getString("country"),
+                        result.getString("room"), result.getString("checkintime"), result.getString("deposit")));
+            }
+            return List.copyOf(guests);
+        }
+    }
+
     @Override
     public StaySnapshot findSnapshot(Connection connection, String documentNumber) throws SQLException {
         try (var statement = connection.prepareStatement(
