@@ -6,6 +6,7 @@ import Hotel.domain.room.RoomSummary;
 import Hotel.infrastructure.db.SqliteConnectionFactory;
 import Hotel.repository.room.JdbcRoomRepository;
 import Hotel.service.room.RoomService;
+import Hotel.view.room.RoomTableModel;
 import java.awt.Color;
 import java.awt.Font;
 import java.nio.file.Path;
@@ -21,20 +22,13 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
-import javax.swing.table.DefaultTableModel;
 
 public class RoomSearch extends JFrame implements RoomSearchController.View {
     private final JCheckBox availableOnly= new JCheckBox("Only Display Available");
     private final JComboBox<String> bedType= new JComboBox<>();
     private final JButton search= new JButton("Search");
     private final JLabel status= new JLabel("Loading rooms...");
-    private final DefaultTableModel model= new DefaultTableModel(
-            new String[]{"Room Number", "Availability", "Price", "Clean Status", "Bed Type"}, 0) {
-        @Override
-        public boolean isCellEditable(int row, int column) {
-            return false;
-        }
-    };
+    private final RoomTableModel model= new RoomTableModel();
 
     public RoomSearch() {
         this(new RoomService(new SqliteConnectionFactory(Path.of("hotel.db")), new JdbcRoomRepository()));
@@ -124,24 +118,20 @@ public class RoomSearch extends JFrame implements RoomSearchController.View {
         bedType.setEnabled(!loading);
         availableOnly.setEnabled(!loading);
         if (loading) {
-            model.setRowCount(0);
+            model.setRooms(List.of());
             status.setText("Loading rooms...");
         }
     }
 
     @Override
     public void showRooms(List<RoomSummary> rooms) {
-        model.setRowCount(0);
-        for (RoomSummary room : rooms) {
-            model.addRow(new Object[]{room.roomNumber(), room.availability(), room.price(),
-                    room.cleaningStatus(), room.bedType()});
-        }
+        model.setRooms(rooms);
         status.setText(rooms.isEmpty() ? "No rooms found." : rooms.size() + " room(s) found.");
     }
 
     @Override
     public void showLoadFailure() {
-        model.setRowCount(0);
+        model.setRooms(List.of());
         status.setText("Could not load rooms.");
         JOptionPane.showMessageDialog(this, "Could not load rooms. Check the database setup and try again.",
                 "Room search", JOptionPane.ERROR_MESSAGE);

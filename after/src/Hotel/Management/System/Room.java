@@ -1,108 +1,123 @@
 package Hotel.Management.System;
-import net.proteanit.sql.DbUtils;
 
+import Hotel.controller.room.RoomSearchController;
+import Hotel.domain.room.RoomSummary;
+import Hotel.infrastructure.db.SqliteConnectionFactory;
+import Hotel.repository.room.JdbcRoomRepository;
+import Hotel.service.room.RoomService;
+import Hotel.view.room.RoomTableModel;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Image;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.sql.ResultSet;
+import java.nio.file.Path;
+import java.util.List;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 
+public class Room extends JFrame implements RoomSearchController.View {
+    private final RoomTableModel model= new RoomTableModel();
+    private final JLabel status= new JLabel("Loading rooms...");
+    private final JButton refresh= new JButton("Refresh");
 
-public class Room extends JFrame{
-    JTable table;
-    JButton back;
+    Room() {
+        this(new RoomService(new SqliteConnectionFactory(Path.of("hotel.db")), new JdbcRoomRepository()));
+    }
 
-    Room(){
-        ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
+    // dependency injection
+    Room(RoomService roomService) {
+        ImageIcon logo= new ImageIcon(getClass().getResource("/icon/favicon.png"));
         setIconImage(logo.getImage());
-    JPanel panel=new JPanel();
-    panel.setLayout(null);
-    panel.setBounds(5,5,1290,590);
-    panel.setBackground(new Color(3,45,48));
-    add(panel);
+        JPanel panel= new JPanel();
+        panel.setLayout(null);
+        panel.setBounds(5,5,1290,590);
+        panel.setBackground(new Color(3,45,48));
+        add(panel);
 
-    ImageIcon i1=new ImageIcon(ClassLoader.getSystemResource("icon/roomm.png"));
-    Image i2=i1.getImage().getScaledInstance(200, 200, Image.SCALE_DEFAULT);
-    ImageIcon i3=new ImageIcon(i2);
-    JLabel l1=new JLabel(i3);
-    l1.setBounds(950,200,200,200);
-    panel.add(l1);
+        JLabel title= new JLabel("Room Details");
+        title.setBounds(25,15,800,45);
+        title.setFont(new Font("Tahoma",Font.BOLD,30));
+        title.setForeground(Color.WHITE);
+        panel.add(title);
 
-    table=new JTable();
-    table.setBounds(0,80,850,400);
-    table.setRowHeight(25);
-    table.setBackground(new Color(3,45,48));
-    table.setForeground(Color.white);
-    table.setFont(new Font("Serif",Font.BOLD,20));
-    table.setEnabled(false);
-    panel.add(table);
+        ImageIcon image= new ImageIcon(ClassLoader.getSystemResource("icon/roomm.png"));
+        Image scaledImage= image.getImage().getScaledInstance(200,200,Image.SCALE_DEFAULT);
+        JLabel illustration= new JLabel(new ImageIcon(scaledImage));
+        illustration.setBounds(950,200,200,200);
+        panel.add(illustration);
 
-    try {
-    Connect c=new Connect();
-    String str="select * from room";
-    ResultSet rs=c.statement.executeQuery(str);
-    table.setModel(DbUtils.resultSetToTableModel(rs));
-    
-    } catch (Exception e) {
-    e.printStackTrace();
+        JTable table= new JTable(model);
+        table.setRowHeight(25);
+        table.setBackground(new Color(3,45,48));
+        table.setForeground(Color.WHITE);
+        table.setFont(new Font("Serif",Font.BOLD,20));
+        table.getTableHeader().setBackground(new Color(3,45,48));
+        table.getTableHeader().setForeground(Color.WHITE);
+        JScrollPane scrollPane= new JScrollPane(table);
+        scrollPane.setBounds(25,80,850,390);
+        scrollPane.getViewport().setBackground(new Color(3,45,48));
+        panel.add(scrollPane);
+
+        status.setBounds(25,475,850,25);
+        status.setForeground(Color.WHITE);
+        panel.add(status);
+
+        var controller= new RoomSearchController(roomService, this);
+        refresh.setFont(new Font("Tahoma",Font.BOLD,28));
+        refresh.setBackground(Color.BLACK);
+        refresh.setForeground(Color.WHITE);
+        refresh.setBounds(420,515,180,50);
+        // observer
+        refresh.addActionListener(event -> controller.search(null, false));
+        panel.add(refresh);
+
+        JButton back= new JButton("Back");
+        back.setFont(new Font("Tahoma",Font.BOLD,28));
+        back.setBackground(Color.BLACK);
+        back.setForeground(Color.WHITE);
+        back.setBounds(200,515,180,50);
+        back.addActionListener(event -> dispose());
+        panel.add(back);
+
+        setUndecorated(true);
+        setLayout(null);
+        setLocation(475,85);
+        setSize(1300,600);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        setVisible(true);
+        controller.search(null, false);
     }
-    back=new JButton("Back");
-    back.setFont(new Font("Tahoma",Font.BOLD,28));
-    back.setBackground(Color.BLACK);
-    back.setForeground(Color.WHITE);
-    back.setBounds(200,500,180,50);
-    panel.add(back);
-    back.addActionListener(new ActionListener() {
-        @Override
-        public void actionPerformed(ActionEvent e) {
-            setVisible(false);
+
+    @Override
+    public void setLoading(boolean loading) {
+        refresh.setEnabled(!loading);
+        if (loading) {
+            model.setRooms(List.of());
+            status.setText("Loading rooms...");
         }
-    });
-
-    JLabel room=new JLabel("Room No.");
-    room.setBounds(10,55,100,20);
-    room.setForeground(Color.WHITE);
-    room.setFont(new Font("Tahoma",Font.BOLD,16));
-    panel.add(room);
-
-    JLabel available=new JLabel("Availability");
-    available.setBounds(185,55,100,20);
-    available.setForeground(Color.WHITE);
-    available.setFont(new Font("Tahoma",Font.BOLD,16));
-    panel.add(available);
-
-    JLabel clean=new JLabel("Clean Status");
-    clean.setBounds(525,55,150,20);
-    clean.setForeground(Color.WHITE);
-    clean.setFont(new Font("Tahoma",Font.BOLD,16));
-    panel.add(clean);
-
-    JLabel price=new JLabel("Price");
-    price.setBounds(350,55,80,20);
-    price.setForeground(Color.WHITE);
-    price.setFont(new Font("Tahoma",Font.BOLD,16));
-    panel.add(price);
-
-    JLabel type=new JLabel("Bed Type");
-    type.setBounds(692,55,80,20);
-    type.setForeground(Color.WHITE);
-    type.setFont(new Font("Tahoma",Font.BOLD,16));
-    panel.add(type);
-
-    setUndecorated(true);
-    setLayout(null);
-    setLocation(475,85);
-    setSize(1300,600);
-    setVisible(true);
     }
+
+    @Override
+    public void showRooms(List<RoomSummary> rooms) {
+        model.setRooms(rooms);
+        status.setText(rooms.isEmpty() ? "No rooms found." : rooms.size() + " room(s) found.");
+    }
+
+    @Override
+    public void showLoadFailure() {
+        model.setRooms(List.of());
+        status.setText("Could not load rooms.");
+        JOptionPane.showMessageDialog(this, "Could not load rooms. Check the database setup and try Refresh.",
+                "Rooms", JOptionPane.ERROR_MESSAGE);
+    }
+
     public static void main(String[] args) {
-        new Room();
+        SwingUtilities.invokeLater(Room::new);
     }
 }
