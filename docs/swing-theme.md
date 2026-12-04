@@ -24,3 +24,17 @@ Use a primary button for the main action and a secondary button for Back or Canc
 The captures show the Swing content area. The after captures use outer window sizes of 1024 × 768 and 1366 × 768. Each displays five rows from a copy of the demo database. The Back button closed the window at both sizes.
 
 [Original screen](ui/department/department-before.png) · [1024 × 768](ui/department/department-1024.png) · [1366 × 768](ui/department/department-1366.png)
+
+## Room and guest lists
+
+Room, RoomSearch and CustomerInfo use the shared layout and table styles. Amounts are right-aligned, headers scroll with their columns, and the footer keeps navigation and the current status visible. Existing services, filters and read-only models are unchanged.
+
+| Screen | Before theme update | 1024 × 768 | 1366 × 768 layout |
+| --- | --- | --- | --- |
+| Rooms | [Before](ui/room/room-before.png) | [After](ui/room/room-1024.png) | [After](ui/room/room-1366.png) |
+| Room search | [Before](ui/room-search/room-search-before.png) | [After](ui/room-search/room-search-1024.png) | [After](ui/room-search/room-search-1366.png) |
+| Customers | [Before](ui/customer-info/customer-info-before.png) | [After](ui/customer-info/customer-info-1024.png) | [After](ui/customer-info/customer-info-1366.png) |
+
+Captures show the Swing content area. Before captures show the refactored screens before this theme update. Checks use isolated fixtures containing 30 rooms and 24 guests. The 1024 × 768 checks use native windows. Windows caps the larger window on this display, so the 1366 × 768 captures render the same Swing content off-screen at the corresponding content size.
+
+Programmatic UI checks cover loading, duplicate submission prevention, refresh, empty results, database failure, retry and Back navigation. Room search also checks the bed-type and availability filters. Additional state captures are saved beside each screen's size comparisons. Real hotel data is not used.
