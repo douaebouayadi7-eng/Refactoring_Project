@@ -50,6 +50,7 @@ public final class AppTheme {
         table.setBackground(SURFACE);
         table.setForeground(INK);
         table.setRowHeight(44);
+        table.setIntercellSpacing(new Dimension(12, 1));
         table.setGridColor(LINE);
         table.setShowVerticalLines(false);
         table.setSelectionBackground(new Color(206, 235, 226));
