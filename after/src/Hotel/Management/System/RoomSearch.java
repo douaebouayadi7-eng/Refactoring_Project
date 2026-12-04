@@ -6,12 +6,14 @@ import Hotel.domain.room.RoomSummary;
 import Hotel.infrastructure.db.SqliteConnectionFactory;
 import Hotel.repository.room.JdbcRoomRepository;
 import Hotel.service.room.RoomService;
+import Hotel.ui.AppTheme;
+import Hotel.ui.ScreenLayout;
 import Hotel.view.room.RoomTableModel;
-import java.awt.Color;
-import java.awt.Font;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.event.KeyEvent;
 import java.nio.file.Path;
 import java.util.List;
-import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -19,14 +21,15 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.table.DefaultTableCellRenderer;
 
 public class RoomSearch extends JFrame implements RoomSearchController.View {
     private final JCheckBox availableOnly= new JCheckBox("Only Display Available");
     private final JComboBox<String> bedType= new JComboBox<>();
-    private final JButton search= new JButton("Search");
+    private final JButton search= AppTheme.button("Search", true);
     private final JLabel status= new JLabel("Loading rooms...");
     private final RoomTableModel model= new RoomTableModel();
 
@@ -36,79 +39,54 @@ public class RoomSearch extends JFrame implements RoomSearchController.View {
 
     // dependency injection
     RoomSearch(RoomService roomService) {
-        ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
-        setIconImage(logo.getImage());
-        JPanel panel = new JPanel();
-        panel.setBounds(5, 5, 1290, 590);
-        panel.setBackground(new Color(3,45,48));
-        panel.setLayout(null);
-        add(panel);
-
-        JLabel searchRoom = new JLabel("Search for Room");
-        searchRoom.setBounds(320, 11, 460, 90);
-        searchRoom.setForeground(Color.WHITE);
-        searchRoom.setFont(new Font("Tahoma", Font.BOLD, 40));
-        panel.add(searchRoom);
-
-        JLabel bedLabel= new JLabel("Room Bed Type:");
-        bedLabel.setFont(new Font("Tahoma", Font.PLAIN, 16));
-        bedLabel.setForeground(Color.WHITE);
-        bedLabel.setBounds(100, 115, 120, 30);
+        super("Search for Room");
+        ScreenLayout page= new ScreenLayout(getTitle());
+        JPanel filters= new JPanel(new FlowLayout(FlowLayout.LEADING, AppTheme.GAP, 0));
+        filters.setOpaque(false);
+        JLabel bedLabel= ScreenLayout.label("Room Bed Type:");
         bedLabel.setLabelFor(bedType);
-        panel.add(bedLabel);
-
-        availableOnly.setFont(new Font("Tahoma", Font.PLAIN, 16));
-        availableOnly.setBounds(550, 115, 240, 30);
-        availableOnly.setForeground(Color.WHITE);
-        availableOnly.setBackground(new Color(3,45,48));
-        panel.add(availableOnly);
-
+        bedLabel.setDisplayedMnemonic(KeyEvent.VK_T);
+        bedType.setFont(AppTheme.bodyFont());
         bedType.addItem("All");
         RoomDetails.BED_TYPES.forEach(bedType::addItem);
-        bedType.setBounds(230, 118, 200, 30);
-        panel.add(bedType);
+        availableOnly.setFont(AppTheme.bodyFont());
+        availableOnly.setForeground(AppTheme.INK);
+        availableOnly.setOpaque(false);
+        availableOnly.setMnemonic(KeyEvent.VK_A);
+        filters.add(bedLabel);
+        filters.add(bedType);
+        filters.add(availableOnly);
+        page.body.add(filters, BorderLayout.NORTH);
 
         JTable table= new JTable(model);
-        table.setBackground(new Color(3,45,48));
-        table.setRowHeight(28);
-        table.setFont(new Font("Serif",Font.PLAIN,24));
-        table.setForeground(Color.WHITE);
-        table.getTableHeader().setBackground(new Color(3,45,48));
-        table.getTableHeader().setForeground(Color.WHITE);
-
-        JScrollPane scrollPane= new JScrollPane(table);
-        scrollPane.getViewport().setBackground(new Color(3,45,48));
-        scrollPane.setBounds(65, 175, 1100, 270);
-        panel.add(scrollPane);
-
-        status.setForeground(Color.WHITE);
-        status.setBounds(65, 520, 1100, 30);
-        panel.add(status);
+        table.getAccessibleContext().setAccessibleName("Room search results");
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        int[] widths= {180,160,140,160,200};
+        for (int column= 0; column < widths.length; column++) {
+            table.getColumnModel().getColumn(column).setPreferredWidth(widths[column]);
+        }
+        DefaultTableCellRenderer amount= new DefaultTableCellRenderer();
+        amount.setHorizontalAlignment(SwingConstants.RIGHT);
+        table.getColumnModel().getColumn(2).setCellRenderer(amount);
+        page.body.add(AppTheme.tablePane(table));
+        status.setFont(AppTheme.bodyFont());
+        status.setForeground(AppTheme.MUTED);
+        page.footer.add(status, BorderLayout.LINE_START);
 
         var controller= new RoomSearchController(roomService, this);
-        search.setFont(new Font("Tahoma",Font.BOLD,25));
-        search.setBounds(80, 454, 200, 50);
-        search.setBackground(Color.BLACK);
+        search.setMnemonic(KeyEvent.VK_S);
         // observer
         search.addActionListener(event -> controller.search(
                 bedType.getSelectedIndex() == 0 ? null : (String) bedType.getSelectedItem(), availableOnly.isSelected()));
-        search.setForeground(Color.WHITE);
-        panel.add(search);
-
-        JButton back= new JButton("Back");
-        back.setFont(new Font("Tahoma",Font.BOLD,25));
-        back.setBounds(325, 454, 200, 50);
-        back.addActionListener(event -> dispose());
-        back.setBackground(Color.BLACK);
-        back.setForeground(Color.WHITE);
-        panel.add(back);
-
-        setUndecorated(true);
-        setLayout(null);
-        setSize( 1300, 600);
-        setLocation(475,85);
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setVisible(true);
+        JButton back= ScreenLayout.action("Back", false, this::dispose);
+        back.setMnemonic(KeyEvent.VK_B);
+        JPanel actions= new JPanel(new FlowLayout(FlowLayout.TRAILING, AppTheme.GAP, 0));
+        actions.setOpaque(false);
+        actions.add(search);
+        actions.add(back);
+        page.footer.add(actions, BorderLayout.LINE_END);
+        getRootPane().setDefaultButton(search);
+        page.open(this, 1000, 600);
         controller.search(null, false);
     }
 
@@ -119,6 +97,7 @@ public class RoomSearch extends JFrame implements RoomSearchController.View {
         availableOnly.setEnabled(!loading);
         if (loading) {
             model.setRooms(List.of());
+            status.setForeground(AppTheme.MUTED);
             status.setText("Loading rooms...");
         }
     }
@@ -126,12 +105,14 @@ public class RoomSearch extends JFrame implements RoomSearchController.View {
     @Override
     public void showRooms(List<RoomSummary> rooms) {
         model.setRooms(rooms);
+        status.setForeground(AppTheme.MUTED);
         status.setText(rooms.isEmpty() ? "No rooms found." : rooms.size() + " room(s) found.");
     }
 
     @Override
     public void showLoadFailure() {
         model.setRooms(List.of());
+        status.setForeground(AppTheme.ERROR);
         status.setText("Could not load rooms.");
         JOptionPane.showMessageDialog(this, "Could not load rooms. Check the database setup and try again.",
                 "Room search", JOptionPane.ERROR_MESSAGE);
