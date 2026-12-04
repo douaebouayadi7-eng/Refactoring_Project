@@ -4,76 +4,67 @@ import Hotel.controller.staff.DepartmentListController;
 import Hotel.domain.staff.DepartmentDetails;
 import Hotel.infrastructure.db.SqliteConnectionFactory;
 import Hotel.repository.staff.JdbcDepartmentRepository;
+import Hotel.ui.AppTheme;
 
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.Image;
+import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.awt.event.KeyEvent;
 import java.nio.file.Path;
 import java.util.List;
 
-import javax.swing.ImageIcon;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JTable;
-
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
-import javax.swing.table.DefaultTableModel;
-
 public class Department extends JFrame implements DepartmentListController.View {
-    private final DefaultTableModel tableModel = new DefaultTableModel(new String[]{"Department", "Budget"}, 0);
+    private final DefaultTableModel tableModel = new DefaultTableModel(new String[]{"Department", "Budget"}, 0) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+    private final JLabel status = new JLabel("Loading departments...");
 
-    Department(){
-        ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
-        setIconImage(logo.getImage());
-        JPanel panel=new JPanel();
-        panel.setBackground(new Color(3,45,48));
-        panel.setBounds(5,5,1290,590);
-        panel.setLayout(null);
-        add(panel);
+    Department() {
+        super("Departments");
+        setIconImage(AppTheme.icon("favicon.png").getImage());
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
-        JTable table=new JTable(tableModel);
-        table.setBounds(15,80,850,400);
-        table.setBackground(new Color(3,45,48));
-        table.setRowHeight(25);
-        table.setForeground(Color.WHITE);
-        table.setFont(new Font("Serif",Font.BOLD,20));
-        table.setEnabled(false);
-        panel.add(table);
+        JPanel page = new JPanel(new BorderLayout());
+        page.setBackground(AppTheme.CANVAS);
+        setContentPane(page);
 
-        ImageIcon i1=new ImageIcon(ClassLoader.getSystemResource("icon/Coin.png"));
-        Image i2=i1.getImage().getScaledInstance(200, 200, Image.SCALE_DEFAULT);
-        ImageIcon i3=new ImageIcon(i2);
-        JLabel l1=new JLabel(i3);
-        l1.setBounds(950,200,200,200);
-        panel.add(l1);
+        JPanel header = new JPanel(new BorderLayout(AppTheme.GAP, 0));
+        header.setBackground(AppTheme.TEAL);
+        header.setBorder(AppTheme.padding(AppTheme.GAP, AppTheme.MARGIN));
+        header.add(AppTheme.heading("Departments"), BorderLayout.WEST);
+        Image coin = AppTheme.icon("Coin.png").getImage().getScaledInstance(48, 48, Image.SCALE_SMOOTH);
+        header.add(new JLabel(new ImageIcon(coin)), BorderLayout.EAST);
+        page.add(header, BorderLayout.NORTH);
 
-        JButton back=new JButton("Back");
-        back.setBackground(Color.BLACK);
-        back.setForeground(Color.WHITE);
-        back.setFont(new Font("Tahoma",Font.BOLD,28));
-        back.setBounds(200,500,180,50);
-        panel.add(back);
+        JTable table = new JTable(tableModel);
+        table.getAccessibleContext().setAccessibleName("Department budgets");
+        DefaultTableCellRenderer amount = new DefaultTableCellRenderer();
+        amount.setHorizontalAlignment(SwingConstants.RIGHT);
+        table.getColumnModel().getColumn(1).setCellRenderer(amount);
+        JPanel body = new JPanel(new BorderLayout(0, AppTheme.GAP));
+        body.setOpaque(false);
+        body.setBorder(AppTheme.padding(AppTheme.GAP, AppTheme.MARGIN));
+        body.add(AppTheme.tablePane(table), BorderLayout.CENTER);
+        page.add(body, BorderLayout.CENTER);
+
+        JButton back = AppTheme.button("Back", false);
+        back.setMnemonic(KeyEvent.VK_B);
         back.addActionListener(event -> dispose());
+        JPanel footer = new JPanel(new BorderLayout(AppTheme.GAP, 0));
+        footer.setOpaque(false);
+        status.setFont(AppTheme.bodyFont());
+        status.setForeground(AppTheme.MUTED);
+        footer.add(status, BorderLayout.CENTER);
+        footer.add(back, BorderLayout.LINE_END);
+        body.add(footer, BorderLayout.SOUTH);
 
-        JLabel dept=new JLabel("Department");
-        dept.setBounds(125,55,105,20);
-        dept.setForeground(Color.WHITE);
-        dept.setFont(new Font("Tahoma",Font.BOLD,16));
-        panel.add(dept);
-
-        JLabel budget=new JLabel("Budget");
-        budget.setBounds(525,55,105,20);
-        budget.setForeground(Color.WHITE);
-        budget.setFont(new Font("Tahoma",Font.BOLD,16));
-        panel.add(budget);
-
-        setUndecorated(true);
-        setLayout(null);
-        setLocation(475,85);
-        setSize(1300,600);
+        Rectangle desktop = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(Math.min(880, desktop.width), Math.min(540, desktop.height));
+        setLocationRelativeTo(null);
         setVisible(true);
 
         var connections = new SqliteConnectionFactory(Path.of("hotel.db"));
@@ -86,12 +77,16 @@ public class Department extends JFrame implements DepartmentListController.View 
         for (DepartmentDetails department : departments) {
             tableModel.addRow(new Object[]{department.name(), department.budget()});
         }
+        status.setText(departments.isEmpty() ? "No departments found."
+                : departments.size() + (departments.size() == 1 ? " department" : " departments"));
     }
 
     @Override
     public void showLoadFailure() {
+        status.setForeground(AppTheme.ERROR);
+        status.setText("Departments could not be loaded.");
         JOptionPane.showMessageDialog(this, "Could not load departments. Check the database setup.",
-                "Departments", JOptionPane.ERROR_MESSAGE);
+                getTitle(), JOptionPane.ERROR_MESSAGE);
     }
 
     public static void main(String[] args) {

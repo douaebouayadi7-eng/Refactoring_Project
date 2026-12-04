@@ -1,21 +1,21 @@
 package Hotel.Management.System;
 
 import Hotel.auth.AuthService.AdminSession;
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.Image;
-import java.awt.event.*;
-import javax.swing.*;
+import Hotel.ui.AppTheme;
 
-public class Admin extends JFrame implements ActionListener{
-   
-    JButton add_emp, add_room, add_drivers,Logout,Back;
-   
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+
+public class Admin extends JFrame {
     private final AdminSession session;
 
-    Admin(AdminSession session){
-        super("HOTEL ADMIN");
+    Admin(AdminSession session) {
+        super("Hotel Admin");
         this.session = AdminSession.requireActive(session);
+        setIconImage(AppTheme.icon("favicon.png").getImage());
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override
@@ -23,102 +23,76 @@ public class Admin extends JFrame implements ActionListener{
                 session.end();
             }
         });
-        ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
-        setIconImage(logo.getImage());
 
-        add_emp=new JButton("Add Employee");
-        add_emp.setBounds(250,215,200,30);
-        add_emp.setBackground(Color.white);
-        add_emp.setForeground(Color.black);
-        add_emp.setFont(new Font("Tahoma",Font.BOLD,20));
-        add_emp.addActionListener(this);
-        add(add_emp);
+        JPanel page = new JPanel(new BorderLayout());
+        page.setBackground(AppTheme.CANVAS);
+        setContentPane(page);
 
-        add_room=new JButton("Add Room");
-        add_room.setBounds(250,415,200,30);
-        add_room.setBackground(Color.white);
-        add_room.setForeground(Color.black);
-        add_room.setFont(new Font("Tahoma",Font.BOLD,20));
-        add_room.addActionListener(this);
-        add(add_room);
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(AppTheme.TEAL);
+        header.setBorder(AppTheme.padding(AppTheme.GAP, AppTheme.MARGIN));
+        header.add(AppTheme.heading("Hotel Admin"), BorderLayout.LINE_START);
+        page.add(header, BorderLayout.NORTH);
 
-        add_drivers=new JButton("Add Drivers");
-        add_drivers.setBounds(250,615,200,30);
-        add_drivers.setBackground(Color.white);
-        add_drivers.setForeground(Color.black);
-        add_drivers.setFont(new Font("Tahoma",Font.BOLD,20));
-        add_drivers.addActionListener(this);
-        add(add_drivers);
+        JPanel actions = new JPanel(new GridLayout(1, 3, AppTheme.GAP, 0));
+        actions.setOpaque(false);
+        actions.add(actionCard("Add Employee", "employees.png", KeyEvent.VK_E, () -> new AddEmployee(session)));
+        actions.add(actionCard("Add Room", "room1.png", KeyEvent.VK_R, () -> new AddRoom(session)));
+        actions.add(actionCard("Add Drivers", "driver1.png", KeyEvent.VK_D, () -> new AddDriver(session)));
 
-        Logout=new JButton("Logout");
-        Logout.setBounds(50,1000,120,30);
-        Logout.setBackground(Color.black);
-        Logout.setForeground(Color.white);
-        Logout.setFont(new Font("Tahoma",Font.BOLD,20));
-        Logout.addActionListener(this);
-        add(Logout);
+        JPanel center = new JPanel(new GridBagLayout());
+        center.setOpaque(false);
+        center.setBorder(AppTheme.padding(AppTheme.GAP, AppTheme.MARGIN));
+        GridBagConstraints placement = new GridBagConstraints();
+        placement.weightx = 1;
+        placement.fill = GridBagConstraints.HORIZONTAL;
+        center.add(actions, placement);
+        page.add(center, BorderLayout.CENTER);
 
-        Back=new JButton("Back");
-        Back.setBounds(200,1000,120,30);
-        Back.setBackground(Color.black);
-        Back.setForeground(Color.white);
-        Back.setFont(new Font("Tahoma",Font.BOLD,20));
-        Back.addActionListener(this);
-        add(Back);
-
-        ImageIcon i1=new ImageIcon(ClassLoader.getSystemResource("icon/employees.png"));
-        Image i2=i1.getImage().getScaledInstance(150, 150, Image.SCALE_DEFAULT);
-        ImageIcon i3=new ImageIcon(i2);
-        JLabel l1=new JLabel(i3);
-        l1.setBounds(70,100,150,150);
-        add(l1);
-
-        ImageIcon i11=new ImageIcon(ClassLoader.getSystemResource("icon/room1.png"));
-        Image i22=i11.getImage().getScaledInstance(150, 150, Image.SCALE_DEFAULT);
-        ImageIcon i33=new ImageIcon(i22);
-        JLabel l11=new JLabel(i33);
-        l11.setBounds(70,300,150,150);
-        add(l11);
-
-        ImageIcon i111=new ImageIcon(ClassLoader.getSystemResource("icon/driver1.png"));
-        Image i222=i111.getImage().getScaledInstance(150, 150, Image.SCALE_DEFAULT);
-        ImageIcon i333=new ImageIcon(i222);
-        JLabel l111=new JLabel(i333);
-        l111.setBounds(70,500,150,150);
-        add(l111);
-
-        ImageIcon i21=new ImageIcon(ClassLoader.getSystemResource("icon/Login.gif"));
-        Image i212=i21.getImage().getScaledInstance(800, 800, Image.SCALE_DEFAULT);
-        ImageIcon i213=new ImageIcon(i212);
-        JLabel l1121=new JLabel(i213);
-        l1121.setBounds(950,100,800,800);
-        add(l1121);
-
-        getContentPane().setBackground(new Color(3,45,48));
-        setLayout(null);
-        setSize(1930,1200);
-        setVisible(true);
-    };
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if (!AdminSession.isActive(session)) {
-            JOptionPane.showMessageDialog(this, "Sign in as an admin again.");
-            return;
-        }
-        if(e.getSource()==add_emp){
-            new AddEmployee(session);
-        }else if(e.getSource()==add_room){
-            new AddRoom(session);
-        }else if(e.getSource()==add_drivers){
-            new AddDriver(session);
-        }else if(e.getSource()==Logout){
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        footer.setBorder(AppTheme.padding(AppTheme.GAP, AppTheme.MARGIN));
+        footer.add(button("Logout", false, KeyEvent.VK_L, () -> {
             session.end();
             System.out.println("Exiting with code 201");
             System.exit(201);
-        }else if(e.getSource()==Back){
+        }), BorderLayout.LINE_START);
+        footer.add(button("Back", false, KeyEvent.VK_B, () -> {
             session.end();
             new Dashboard();
             dispose();
-        }
-    }   
+        }), BorderLayout.LINE_END);
+        page.add(footer, BorderLayout.SOUTH);
+
+        pack();
+        setMinimumSize(getSize());
+        Rectangle desktop = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(Math.min(880, desktop.width), Math.min(540, desktop.height));
+        setLocationRelativeTo(null);
+        setVisible(true);
+    }
+
+    private JPanel actionCard(String text, String imageName, int mnemonic, Runnable action) {
+        JPanel card = new JPanel(new BorderLayout(0, AppTheme.GAP));
+        card.setBackground(AppTheme.SURFACE);
+        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(AppTheme.LINE),
+                AppTheme.padding(AppTheme.MARGIN, AppTheme.GAP)));
+        Image image = AppTheme.icon(imageName).getImage().getScaledInstance(88, 88, Image.SCALE_SMOOTH);
+        card.add(new JLabel(new ImageIcon(image)), BorderLayout.CENTER);
+        card.add(button(text, true, mnemonic, action), BorderLayout.SOUTH);
+        return card;
+    }
+
+    private JButton button(String text, boolean primary, int mnemonic, Runnable action) {
+        JButton button = AppTheme.button(text, primary);
+        button.setMnemonic(mnemonic);
+        button.addActionListener(event -> {
+            if (AdminSession.isActive(session)) {
+                action.run();
+            } else {
+                JOptionPane.showMessageDialog(this, "Sign in as an admin again.");
+            }
+        });
+        return button;
+    }
 }

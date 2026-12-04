@@ -1,33 +1,29 @@
 package Hotel.Management.System;
-import java.awt.Color;
-import java.awt.Image;
+
+import Hotel.ui.AppTheme;
+import Hotel.ui.ScreenLayout;
 import javax.swing.*;
-public class Splash extends JFrame{
-    Splash(){
+import java.awt.*;
+
+public class Splash extends JFrame {
+    Splash() {
         super("Vivek's Hotel Management System");
-        ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
-        setIconImage(logo.getImage());
-        ImageIcon img = new ImageIcon(ClassLoader.getSystemResource("icon/Loading1.gif"));
-        Image i= img.getImage().getScaledInstance(858,680,Image.SCALE_DEFAULT);
-        img= new ImageIcon(i);
-        JLabel label= new JLabel(img);
-        label.setBounds(0, 0, 858, 680);
-        add(label);
-        getContentPane().setBackground(Color.BLACK);
-        setLayout(null);
-        setLocation(450,100);
-        setSize(858,680);
-        setVisible(true);
-        try {
-            Thread.sleep(5000); 
-            new Login();
-            setVisible(false);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        ScreenLayout page = new ScreenLayout("Hotel Management System");
+        Image loading = AppTheme.icon("Loading1.gif").getImage().getScaledInstance(480, 300, Image.SCALE_DEFAULT);
+        page.body.add(new JLabel(new ImageIcon(loading)));
+        page.footer.add(ScreenLayout.label("Loading..."));
+        page.open(this, 700, 530);
+        Timer timer = new Timer(5000, event -> {
+            if (isShowing()) {
+                new Login();
+                dispose();
+            }
+        });
+        timer.setRepeats(false);
+        timer.start();
     }
+
     public static void main(String[] args) {
-        new Splash();
+        SwingUtilities.invokeLater(Splash::new);
+    }
 }
-}
- 

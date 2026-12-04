@@ -1,5 +1,7 @@
 package Hotel.Management.System;
 
+import Hotel.ui.AppTheme;
+import Hotel.ui.ScreenLayout;
 import Hotel.controller.staff.EmployeeListController;
 import Hotel.domain.staff.EmployeeDetails;
 import Hotel.infrastructure.db.SqliteConnectionFactory;
@@ -38,40 +40,20 @@ public class Employee extends JFrame implements EmployeeListController.View {
         this.itemLabel = managersOnly ? "manager" : "employee";
         status.setText(managersOnly ? "Loading managers..." : "Loading employees...");
 
-        ImageIcon logo = new ImageIcon(
-                getClass().getResource("/icon/favicon.png")
-        );
-        setIconImage(logo.getImage());
-
-        JPanel panel = new JPanel(new BorderLayout(15, 15));
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        panel.setBackground(new Color(3, 45, 48));
-        setContentPane(panel);
-
-        JLabel title = new JLabel(getTitle());
-        title.setFont(new Font("Tahoma", Font.BOLD, 30));
-        title.setForeground(Color.WHITE);
-        panel.add(title, BorderLayout.NORTH);
-
+        ScreenLayout page = new ScreenLayout(getTitle());
         JTable table = new JTable(tableModel);
-        table.setRowHeight(25);
-        table.setFont(new Font("Serif", Font.PLAIN, 14));
-        panel.add(new JScrollPane(table), BorderLayout.CENTER);
-
-        JButton back = new JButton("Back");
-        back.addActionListener(event -> dispose());
-
-        JPanel footer = new JPanel(new BorderLayout());
-        footer.setOpaque(false);
-        status.setForeground(Color.WHITE);
-        footer.add(status, BorderLayout.CENTER);
-        footer.add(back, BorderLayout.EAST);
-        panel.add(footer, BorderLayout.SOUTH);
-
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setSize(1300, 600);
-        setLocationRelativeTo(null);
-        setVisible(true);
+        table.getAccessibleContext().setAccessibleName(getTitle());
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        int[] widths = {160, 65, 100, 160, 115, 150, 240, 155};
+        for (int i = 0; i < widths.length; i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+        page.body.add(AppTheme.tablePane(table));
+        status.setFont(AppTheme.bodyFont());
+        status.setForeground(AppTheme.MUTED);
+        page.footer.add(status, BorderLayout.LINE_START);
+        page.footer.add(ScreenLayout.action("Back", false, this::dispose), BorderLayout.LINE_END);
+        page.open(this, 1000, 580);
 
         EmployeeService employees = new EmployeeService(
                 new JdbcEmployeeRepository(new SqliteConnectionFactory(Path.of("hotel.db")))
