@@ -2,7 +2,7 @@
 
 This project refactors a Java Swing desktop application backed by SQLite. Reception staff can manage guest stays, look up rooms, and find available drivers. Administrators can add employees, rooms, and drivers.
 
-The original Add Driver form built a SQL statement when the user clicked **Add**. In the refactored application, a repository saves the driver, and automated tests check that reception can find available drivers by car name.
+The original Swing screens combined interface code, application rules, and SQL queries. The refactoring separates these responsibilities across controllers, services, and repositories. For example, staff and administrator login share a submission procedure, and the employee screens can load records without issuing SQL queries themselves.
 
 ## Repository layout
 
@@ -61,6 +61,12 @@ Alternatively, open `after/pom.xml` as a Maven project in IntelliJ IDEA, select 
 | --- | --- | --- |
 | Staff | `test` | `test` |
 | Admin | `Vivek` | `1234` |
+
+### Find an available room
+
+1. Sign in with the staff demo account and open **RECEPTION → Search Room**.
+2. Choose a bed type, select **Only Display Available**, and click **Search**.
+3. The table lists available rooms of that bed type. An empty table means there are no matches.
 
 ### Try adding a driver and finding them in Pickup
 
