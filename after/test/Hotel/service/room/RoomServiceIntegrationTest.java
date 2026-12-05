@@ -104,10 +104,9 @@ class RoomServiceIntegrationTest {
     @ValueSource(strings = {
             "UPDATE room SET availability='Occupied' WHERE roomno='001'",
             "UPDATE room SET availability='unknown' WHERE roomno='001'",
-            "UPDATE room SET availability=NULL WHERE roomno='001'",
-            "INSERT INTO customer (number,room) VALUES ('DOC-1','001')"
+            "UPDATE room SET availability=NULL WHERE roomno='001'"
     })
-    void refusesToEditAnInconsistentRoomInsteadOfSilentlyRepairingIt(String corruption) throws SQLException {
+    void refusesToRepairAvailabilityThroughACleaningUpdate(String corruption) throws SQLException {
         execute(corruption);
         var original = rooms.status("001");
         assertThrows(IllegalStateException.class,
@@ -115,13 +114,29 @@ class RoomServiceIntegrationTest {
         assertEquals(original, rooms.status("001"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "UPDATE room SET availability='Occupied' WHERE roomno='001'",
+            "INSERT INTO customer (number,room) VALUES ('DOC-1','001')"
+    })
+    void canChangeCleaningWithoutRepairingLegacyGuestAssignments(String corruption) throws SQLException {
+        execute(corruption);
+        var original = rooms.status("001");
+        String guests = scalar("SELECT group_concat(number || ':' || room) FROM customer");
+        rooms.updateStatus(change(original, "Dirty"));
+        assertEquals(new RoomStatusSnapshot("001", original.availability(), "Dirty"), rooms.status("001"));
+        assertEquals(guests, scalar("SELECT group_concat(number || ':' || room) FROM customer"));
+    }
+
     @Test
-    void rejectsMultipleOccupants() throws SQLException {
+    void cleaningDoesNotChangeMultipleLegacyOccupants() throws SQLException {
         stays.checkIn(guest("DOC-1", "001"));
         execute("INSERT INTO customer (number,room) VALUES ('OTHER','001')");
         var original = rooms.status("001");
-        assertThrows(IllegalStateException.class, () -> rooms.updateStatus(change(original, "Dirty")));
-        assertEquals(original, rooms.status("001"));
+        String guests = scalar("SELECT group_concat(number || ':' || room) FROM customer");
+        rooms.updateStatus(change(original, "Dirty"));
+        assertEquals(new RoomStatusSnapshot("001", "Occupied", "Dirty"), rooms.status("001"));
+        assertEquals(guests, scalar("SELECT group_concat(number || ':' || room) FROM customer"));
     }
 
     @ParameterizedTest

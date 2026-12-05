@@ -69,11 +69,14 @@ public final class RoomService {
         if (update == null) {
             throw new IllegalArgumentException("Load a room before updating its status.");
         }
+        if (!Objects.equals(update.availability(), update.expected().availability())) {
+            throw new IllegalStateException(
+                    "Availability is managed by check-in and checkout. Only cleaning status can be changed here.");
+        }
         transactions.execute(connection -> {
             if (!rooms.updateStatusIfUnchanged(connection, update)) {
                 throw new IllegalStateException(
-                        "The room has changed or its guest assignment is inconsistent. Reload it and review the records. "
-                        + "Availability is managed by check-in and checkout.");
+                        "The room has changed, was removed or has a duplicate number. Reload it before updating.");
             }
             return null;
         });

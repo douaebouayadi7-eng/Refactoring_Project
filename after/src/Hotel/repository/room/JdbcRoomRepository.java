@@ -101,33 +101,17 @@ public final class JdbcRoomRepository implements RoomRepository {
 
     @Override
     public boolean updateStatusIfUnchanged(Connection connection, RoomStatusUpdate update) throws SQLException {
-        // Check for guests while saving, in case someone just checked in.
         try (var statement= connection.prepareStatement("""
-                UPDATE room SET availability = ?, clean_status = ?
+                UPDATE room SET clean_status = ?
                 WHERE roomno = ? AND availability IS ? AND clean_status IS ?
                   AND (SELECT COUNT(*) FROM room WHERE roomno = ?) = 1
-                  AND ((availability = 'Available'
-                        AND (SELECT COUNT(*) FROM customer WHERE room = ?) = 0)
-                    OR (availability = 'Occupied'
-                        AND (SELECT COUNT(*) FROM customer WHERE room = ?) = 1))
-                  AND ((? = 'Available'
-                        AND (SELECT COUNT(*) FROM customer WHERE room = ?) = 0)
-                    OR (? = 'Occupied'
-                        AND (SELECT COUNT(*) FROM customer WHERE room = ?) = 1))
                 """)) {
             var expected= update.expected();
-            statement.setString(1, update.availability());
-            statement.setString(2, update.cleaningStatus());
-            statement.setString(3, expected.roomNumber());
-            statement.setString(4, expected.availability());
-            statement.setString(5, expected.cleaningStatus());
-            statement.setString(6, expected.roomNumber());
-            statement.setString(7, expected.roomNumber());
-            statement.setString(8, expected.roomNumber());
-            statement.setString(9, update.availability());
-            statement.setString(10, expected.roomNumber());
-            statement.setString(11, update.availability());
-            statement.setString(12, expected.roomNumber());
+            statement.setString(1, update.cleaningStatus());
+            statement.setString(2, expected.roomNumber());
+            statement.setString(3, expected.availability());
+            statement.setString(4, expected.cleaningStatus());
+            statement.setString(5, expected.roomNumber());
             int changed= statement.executeUpdate();
             if (changed > 1) {
                 throw new SQLException("Expected to update at most one room.");
