@@ -5,9 +5,11 @@ import Hotel.infrastructure.db.SqliteConnectionFactory;
 import Hotel.repository.guest.JdbcGuestRepository;
 import Hotel.repository.room.JdbcRoomRepository;
 import Hotel.service.guest.StayService;
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.Image;
+import Hotel.ui.AppTheme;
+import Hotel.ui.FormPanel;
+import Hotel.ui.ScreenLayout;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.math.BigDecimal;
@@ -39,157 +41,47 @@ public class CheckIn extends JFrame implements ActionListener{
 
     CheckIn(StayService stayService) {
         this.stayService = Objects.requireNonNull(stayService);
-        ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
-        setIconImage(logo.getImage());
-       JPanel panel=new JPanel();
-       panel.setBounds(5,5,1290,590);
-       panel.setBackground(new Color(3,45,48));
-       panel.setLayout(null);    
-       add(panel);
-
-       ImageIcon img = new ImageIcon(ClassLoader.getSystemResource("icon/check.png"));
-       Image scaledImg = img.getImage().getScaledInstance(300, 300, Image.SCALE_DEFAULT);
-       ImageIcon scaledIcon = new ImageIcon(scaledImg);
-       JLabel imageLabel = new JLabel(scaledIcon);
-       imageLabel.setBounds(900, 150, 300, 300);
-       panel.add(imageLabel);
-
-       JLabel title = new JLabel("New Customer Form");
-       title.setBounds(118,11,460,90);
-       title.setFont(new Font("Tahoma", Font.BOLD, 40));
-       title.setForeground(Color.WHITE);
-       panel.add(title);
-       
-       JLabel labelID = new JLabel("ID :");
-       labelID.setBounds(50,120,150,30);
-       labelID.setFont(new Font("Tahoma", Font.PLAIN, 16));
-       labelID.setForeground(Color.WHITE);
-       panel.add(labelID);
-       documentTypes = new JComboBox<>(new String[] {"Passport", "Aadhar Card", "Voter ID", "Driving License"});
-       documentTypes.setFont(new Font("Tahoma", Font.BOLD, 18));
-       documentTypes.setBounds(300, 120, 350, 30);
-       documentTypes.setForeground(Color.WHITE);
-       documentTypes.setBackground(new Color(16,108,115));
-       panel.add(documentTypes);
-
-       JLabel labelNumber = new JLabel("Id Number :");
-       labelNumber.setBounds(50,160,150,30);
-       labelNumber.setFont(new Font("Tahoma", Font.PLAIN, 16));
-       labelNumber.setForeground(Color.WHITE);
-       panel.add(labelNumber);
-       textFieldNumber = new JTextField();
-       textFieldNumber.setFont(new Font("Tahoma", Font.PLAIN, 18));
-       textFieldNumber.setBounds(300, 160, 350, 30);
-       textFieldNumber.setForeground(Color.WHITE);
-       textFieldNumber.setBackground(new Color(16,108,115));
-       panel.add(textFieldNumber);
-
-       JLabel labelName = new JLabel("Name :");
-       labelName.setBounds(50,200,150,30);
-       labelName.setFont(new Font("Tahoma", Font.PLAIN, 16));
-       labelName.setForeground(Color.WHITE);
-       panel.add(labelName);
-       textFieldName = new JTextField();
-       textFieldName.setBounds(300, 200, 350, 30);
-       textFieldName.setFont(new Font("Tahoma", Font.PLAIN, 18));
-       textFieldName.setForeground(Color.WHITE);
-       textFieldName.setBackground(new Color(16,108,115));
-       panel.add(textFieldName);
-
-       JLabel labelGender = new JLabel("Gender :");
-       labelGender.setBounds(50,240,150,30);
-       labelGender.setFont(new Font("Tahoma", Font.PLAIN, 16));
-       labelGender.setForeground(Color.WHITE);
-       panel.add(labelGender);
-       r1= new JRadioButton("Male");
-       r1.setFont(new Font("Tahoma", Font.BOLD, 18));
-       r1.setBounds(300, 240, 100, 30);
-       r1.setBackground(new Color(3,45,48));
-       r1.setForeground(Color.white);
-       panel.add(r1);
-       r2= new JRadioButton("Female");
-       r2.setBounds(400, 240, 350, 30);
-       r2.setFont(new Font("Tahoma", Font.BOLD, 18));
-       r2.setBackground(new Color(3,45,48));
-       r2.setForeground(Color.white);
-       panel.add(r2);
-       ButtonGroup genders = new ButtonGroup();
-       genders.add(r1);
-       genders.add(r2);
-
-       JLabel labelCountry = new JLabel("Country :");
-       labelCountry.setBounds(50,280,150,30);
-       labelCountry.setFont(new Font("Tahoma", Font.PLAIN, 16));
-       labelCountry.setForeground(Color.WHITE);
-       panel.add(labelCountry);
-       textFieldCountry = new JTextField();
-       textFieldCountry.setFont(new Font("Tahoma", Font.PLAIN, 18));
-       textFieldCountry.setBounds(300, 280, 350, 30);
-       textFieldCountry.setForeground(Color.WHITE);
-       textFieldCountry.setBackground(new Color(16,108,115));
-       panel.add(textFieldCountry);
-
-       JLabel labelRoom= new JLabel("Allocated Room Number :");
-       labelRoom.setBounds(50,320,200,30);
-       labelRoom.setFont(new Font("Tahoma", Font.PLAIN, 16));
-       labelRoom.setForeground(Color.WHITE);
-       panel.add(labelRoom);
-       roomNumbers = new JComboBox<>();
-       roomNumbers.setBounds(300,320,350,30);
-       roomNumbers.setFont(new Font("Tahoma", Font.BOLD, 18));
-       roomNumbers.setForeground(Color.WHITE);
-       roomNumbers.setBackground(new Color(16,108,115));
-       panel.add(roomNumbers);
-
-       JLabel labelCIS=new JLabel("Checked-In :");
-       labelCIS.setBounds(50,360,150,30);
-       labelCIS.setFont(new Font("Tahoma", Font.PLAIN, 16));
-       labelCIS.setForeground(Color.WHITE);
-       panel.add(labelCIS);
-
-       checkInTime = new JLabel(new Date().toString());
-       checkInTime.setBounds(300,360,350,30);
-       checkInTime.setForeground(Color.WHITE);
-       checkInTime.setFont(new Font("Tahoma", Font.BOLD, 18));
-       panel.add(checkInTime);
-
-       JLabel labelDeposit=new JLabel("Deposit :");
-       labelDeposit.setBounds(50,400,150,30);
-       labelDeposit.setFont(new Font("Tahoma", Font.PLAIN, 16));
-       labelDeposit.setForeground(Color.WHITE);
-       panel.add(labelDeposit);
-       textFieldDeposit = new JTextField();
-       textFieldDeposit.setBounds(300, 400, 350, 30);
-       textFieldDeposit.setFont(new Font("Tahoma", Font.PLAIN, 18));
-       textFieldDeposit.setForeground(Color.WHITE);
-       textFieldDeposit.setBackground(new Color(16,108,115));
-       panel.add(textFieldDeposit);
-
-       add=new JButton("Add");
-       add.setFont(new Font("Tahoma",Font.BOLD,25));
-       add.setBounds(50,500,200,50);
-       add.addActionListener(this);
-       add.setBackground(Color.BLACK);
-       add.setForeground(Color.WHITE);
-       panel.add(add);
-
-       back=new JButton("Back");
-       back.setFont(new Font("Tahoma",Font.BOLD,25));
-       back.setBounds(300,500,200,50);
-       back.addActionListener(this);
-       back.setBackground(Color.BLACK);
-       back.setForeground(Color.WHITE);
-       panel.add(back);
-
+        setTitle("New Customer Form");
+        ScreenLayout page= new ScreenLayout(getTitle());
+        FormPanel form= new FormPanel();
+        documentTypes = new JComboBox<>(new String[] {"Passport", "Aadhar Card", "Voter ID", "Driving License"});
+        form.field("ID type", documentTypes);
+        textFieldNumber = new JTextField(18);
+        form.field("ID number", textFieldNumber);
+        textFieldName = new JTextField(18);
+        form.field("Name", textFieldName);
+        r1= new JRadioButton("Male");
+        r2= new JRadioButton("Female");
+        ButtonGroup genders = new ButtonGroup();
+        JPanel gender= new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+        gender.setOpaque(false);
+        for (JRadioButton option : new JRadioButton[]{r1, r2}) {
+            option.setFont(AppTheme.bodyFont());
+            option.setForeground(AppTheme.INK);
+            option.setOpaque(false);
+            genders.add(option);
+            gender.add(option);
+        }
+        form.field("Gender", gender);
+        textFieldCountry = new JTextField(18);
+        form.field("Country", textFieldCountry);
+        roomNumbers = new JComboBox<>();
+        form.field("Room number", roomNumbers);
+        checkInTime = new JLabel(new Date().toString());
+        form.field("Checked in", checkInTime);
+        textFieldDeposit = new JTextField(18);
+        form.field("Deposit", textFieldDeposit);
+        page.body.add(ScreenLayout.scrollForm(form));
+        add=AppTheme.button("Add", true);
+        add.addActionListener(this);
+        back=AppTheme.button("Back", false);
+        back.addActionListener(this);
+        page.footer.add(back, BorderLayout.LINE_START);
+        page.footer.add(add, BorderLayout.LINE_END);
         roomNumbers.addActionListener(event ->
                 add.setEnabled(roomNumbers.isEnabled() && roomNumbers.getSelectedItem() != null));
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setUndecorated(true);
-        setLayout(null);
-        setSize(1300,600);
-        setLocation(475,85);
+        page.open(this, 900, 700);
         loadAvailableRooms();
-        setVisible(true);
     }
 
     @Override

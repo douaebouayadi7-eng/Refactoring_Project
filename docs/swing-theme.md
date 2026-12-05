@@ -38,3 +38,15 @@ Room, RoomSearch and CustomerInfo use the shared layout and table styles. Amount
 Captures show the Swing content area. Before captures show the refactored screens before this theme update. Checks use isolated fixtures containing 30 rooms and 24 guests. The 1024 × 768 checks use native windows. Windows caps the larger window on this display, so the 1366 × 768 captures render the same Swing content off-screen at the corresponding content size.
 
 Programmatic UI checks cover loading, duplicate submission prevention, refresh, empty results, database failure, retry and Back navigation. Room search also checks the bed-type and availability filters. Additional state captures are saved beside each screen's size comparisons. Real hotel data is not used.
+
+## Check-in form
+
+CheckIn uses AppTheme, ScreenLayout and FormPanel for its heading, labeled fields, scrollable form and footer actions. Add and Back remain visible when the window is resized. The existing validation, room selection and database methods are unchanged.
+
+[Before the theme update](ui/check-in/check-in-before.png) · [1024 × 768](ui/check-in/check-in-1024.png) · [1366 × 768 layout](ui/check-in/check-in-1366.png)
+
+The before capture shows the refactored form before this theme change. The 1024 × 768 check uses a native window. Windows caps the larger window, so the 1366 × 768 capture renders the same content off-screen. A smaller 700 × 500 window was also checked for scrolling and visible footer actions.
+
+Programmatic checks use isolated SQLite fixtures and synthetic guests. They cover room loading, grouped gender choices, missing names, invalid deposits, disabled controls during saving, duplicate submission prevention, saved guest and room values, empty room lists, database failures, retry after a failed save, reopening after a failed load, stale room selections and Back navigation. All 271 Maven tests also pass.
+
+State captures include [loading](ui/check-in/check-in-loading.png), [saving](ui/check-in/check-in-saving.png) and [a cleared stale selection](ui/check-in/check-in-conflict.png). Dialog captures show [validation](ui/check-in/check-in-validation.png), [no available rooms](ui/check-in/check-in-empty.png), [a database failure](ui/check-in/check-in-error-dialog.png), [a room conflict](ui/check-in/check-in-conflict-dialog.png) and [success](ui/check-in/check-in-success.png).
