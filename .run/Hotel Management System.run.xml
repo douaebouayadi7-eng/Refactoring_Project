@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Hotel Management System" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="Hotel.Management.System.Login" />
+    <module name="hotel-management-system" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/after" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

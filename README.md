@@ -50,6 +50,10 @@ Alternatively, open `after/pom.xml` as a Maven project in IntelliJ IDEA, select 
 
 ## Run the desktop application
 
+If you opened the repository root in IntelliJ IDEA, select the **Hotel Management System** run configuration and click **Run**. The shared configuration in `.run/` selects the Maven module and uses `after/` as its working directory. Prepare the demo database first using the setup step above.
+
+If you opened `after/pom.xml` as a separate project, or want to run a screen directly, configure it as follows:
+
 1. In IntelliJ IDEA, open `after/pom.xml` as a Maven project and select JDK 17.
 2. Open `after/src/Hotel/Management/System/Login.java` and create an Application run configuration for `Hotel.Management.System.Login`.
 3. In **Run → Edit Configurations**, select that configuration. Set **Working directory** to the **absolute path of the `after` folder containing your demo database**.
@@ -70,3 +74,5 @@ Alternatively, open `after/pom.xml` as a Maven project in IntelliJ IDEA, select 
 4. Find your driver under **All**. Select `Demo Car` and click **Search**. The driver should still appear, and all results should match the selected car.
 
 **Login troubleshooting:** If the window opens but says it could not check your login, confirm that you copied the demo database files and that the saved run configuration points to `after/` as its working directory.
+
+**Database errors across screens:** The application opens `hotel.db` relative to the run configuration's working directory. Running from the repository root can open an empty database there, causing missing-table errors in several screens. Use the shared **Hotel Management System** configuration, or set each screen's working directory to the absolute `after/` path. Reuse your existing database; do not repeat the copy step over records you want to keep.
