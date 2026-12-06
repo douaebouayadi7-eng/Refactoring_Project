@@ -5,9 +5,12 @@ import Hotel.infrastructure.db.SqliteConnectionFactory;
 import Hotel.repository.guest.JdbcGuestRepository;
 import Hotel.repository.room.JdbcRoomRepository;
 import Hotel.service.guest.StayService;
+import Hotel.ui.AppTheme;
+import Hotel.ui.FormPanel;
+import Hotel.ui.ScreenLayout;
 import java.awt.Choice;
-import java.awt.Color;
-import java.awt.Font;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Date;
@@ -17,7 +20,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -43,106 +45,37 @@ public class CheckOut extends JFrame {
 
     CheckOut(StayService stayService) {
         this.stayService = Objects.requireNonNull(stayService);
-        ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
-        setIconImage(logo.getImage());
-        JPanel panel = new JPanel();
-        panel.setBounds(5, 5, 1290, 590);
-        panel.setBackground(new Color(3,45,48));
-        panel.setLayout(null);
-        add(panel);
-
-        JLabel label = new JLabel("Check-Out");
-        label.setBounds(350, 30, 490, 30);
-        label.setFont(new Font("Tahoma", Font.BOLD, 40));
-        label.setForeground(Color.white);
-        panel.add(label);
-
-        JLabel id=new JLabel("Customer ID:");
-        id.setBounds(50, 100, 200, 30);
-        id.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        id.setForeground(Color.white);
-        panel.add(id);
-
+        setTitle("Check-Out");
+        ScreenLayout page= new ScreenLayout(getTitle());
+        FormPanel form= new FormPanel();
         customerNumbers = new Choice();
-        customerNumbers.setBounds(250, 95, 320, 30);
-        customerNumbers.setFont(new Font("Tahoma", Font.BOLD, 24));
-        customerNumbers.setBackground(new Color(3,45,48));
-        customerNumbers.setForeground(Color.white);
-        panel.add(customerNumbers);
-
-        JLabel RoomNumber=new JLabel("Room Number:");
-        RoomNumber.setBounds(50, 160, 200, 30);
-        RoomNumber.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        RoomNumber.setForeground(Color.white);
-        panel.add(RoomNumber);
-
+        form.field("Customer ID:", customerNumbers);
         roomNumber = new JLabel();
-        roomNumber.setBounds(250, 160, 200, 30);
-        roomNumber.setFont(new Font("Tahoma", Font.BOLD, 24));
-        roomNumber.setForeground(Color.white);
-        panel.add(roomNumber);
-        
-
-        JLabel CheckInTime=new JLabel("Check-In Time:");
-        CheckInTime.setBounds(50, 220, 200, 30);
-        CheckInTime.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        CheckInTime.setForeground(Color.white);
-        panel.add(CheckInTime);
-
+        form.field("Room Number:", roomNumber);
         checkInTime= new JLabel();
-        checkInTime.setBounds(250, 220, 400, 30);
-        checkInTime.setFont(new Font("Tahoma", Font.BOLD, 24));
-        checkInTime.setForeground(Color.white);
-        panel.add(checkInTime);
-
-        JLabel CheckOutTime=new JLabel("Check-Out Time:");
-        CheckOutTime.setBounds(50, 280, 200, 30);
-        CheckOutTime.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        CheckOutTime.setForeground(Color.white);
-        panel.add(CheckOutTime);
-
+        form.field("Check-In Time:", checkInTime);
         Date date=new Date();
-        
-
         JLabel Time2=new JLabel(""+date);
-        Time2.setBounds(250, 280, 400, 30);
-        Time2.setFont(new Font("Tahoma", Font.BOLD, 24));
-        Time2.setForeground(Color.white);
-        panel.add(Time2);
+        form.field("Check-Out Time:", Time2);
+        page.body.add(ScreenLayout.scrollForm(form));
 
-        CO=new JButton("Check-Out");
-        CO.setBackground(Color.BLACK);
-        CO.setForeground(Color.WHITE);
-        CO.setFont(new Font("Tahoma", Font.BOLD, 28));
-        CO.setBounds(80,445,200,50);
-        // Observer
+        CO=AppTheme.button("Check-Out", true);
+        // observer
         CO.addActionListener(event -> checkOutSelectedGuest());
-        panel.add(CO);
-
-        back=new JButton("Back");
-        back.setFont(new Font("Tahoma", Font.BOLD, 28));
-        back.setBackground(Color.BLACK);
-        back.setForeground(Color.WHITE);
+        back=AppTheme.button("Back", false);
         back.addActionListener(event -> dispose());
-        back.setBounds(320, 445, 200, 50);
-        panel.add(back);
-
-        check=new JButton("Check");
-        check.setBackground(Color.BLACK);
-        check.setForeground(Color.WHITE);
-        check.setFont(new Font("Tahoma", Font.BOLD, 28));
-        check.setBounds(560, 445, 200, 50);
+        check=AppTheme.button("Check", false);
         check.addActionListener(event -> loadSelectedGuestDetails());
-        panel.add(check);
+        JPanel actions= new JPanel(new FlowLayout(FlowLayout.TRAILING, AppTheme.GAP, 0));
+        actions.setOpaque(false);
+        actions.add(check);
+        actions.add(CO);
+        page.footer.add(back, BorderLayout.LINE_START);
+        page.footer.add(actions, BorderLayout.LINE_END);
 
         customerNumbers.addItemListener(event -> clearGuestDetails());
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setUndecorated(true);
-        setLayout(null);
-        setSize( 1300, 600);
-        setLocation(475,85);
+        page.open(this, 900, 600);
         loadActiveGuests();
-        setVisible(true);
     }
 
     private void loadActiveGuests() {

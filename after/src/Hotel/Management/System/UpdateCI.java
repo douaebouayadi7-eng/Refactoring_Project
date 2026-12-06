@@ -6,6 +6,9 @@ import Hotel.infrastructure.db.SqliteConnectionFactory;
 import Hotel.repository.guest.JdbcGuestRepository;
 import Hotel.repository.room.JdbcRoomRepository;
 import Hotel.service.guest.StayService;
+import Hotel.ui.AppTheme;
+import Hotel.ui.FormPanel;
+import Hotel.ui.ScreenLayout;
 import java.awt.*;
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -36,132 +39,38 @@ public class UpdateCI extends JFrame {
     // dependency injection
     UpdateCI(StayService stayService) {
         this.stayService = Objects.requireNonNull(stayService);
-        JPanel panel = new JPanel();
-        panel.setBounds(5, 5, 1290, 590);
-        panel.setBackground(new Color(3, 45, 48));
-        panel.setLayout(null);
-        add(panel);
-        ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
-        setIconImage(logo.getImage());
-
-        ImageIcon img = new ImageIcon(ClassLoader.getSystemResource("icon/uci.png"));
-        Image img1 = img.getImage().getScaledInstance(300, 300, Image.SCALE_DEFAULT);
-        ImageIcon cimg = new ImageIcon(img1);
-        JLabel image = new JLabel(cimg);
-        image.setBounds(900, 100, 300, 300);
-        panel.add(image);
-
-        JLabel title = new JLabel("Update Check-In Details");
-        title.setFont(new Font("Tahoma", Font.BOLD, 35));
-        title.setForeground(Color.WHITE);
-        title.setBounds(190, 5, 500, 90);
-        panel.add(title);
-
-        JLabel id = new JLabel("ID :");
-        id.setBounds(50, 110, 40, 30);
-        id.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        id.setForeground(Color.WHITE);
-        panel.add(id);
-
+        setTitle("Update Check-In Details");
+        ScreenLayout page= new ScreenLayout(getTitle());
+        FormPanel form= new FormPanel();
         c=new Choice();
-        c.setBackground(new Color(3, 45, 48));
-        c.setForeground(Color.WHITE);
-        c.setFont(new Font("Tahoma", Font.BOLD, 22));
-        c.setBounds(350, 115, 350, 30);
-        panel.add(c);
-
-        JLabel number = new JLabel("Room Number :");
-        number.setBounds(50, 160, 150, 30);
-        number.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        number.setForeground(Color.WHITE);
-        panel.add(number);
-
-        textFieldNumber= new JTextField();
-        textFieldNumber.setBounds(350, 160, 350, 30);
-        textFieldNumber.setFont(new Font("Tahoma", Font.BOLD, 22));
-        textFieldNumber.setForeground(Color.WHITE);
-        textFieldNumber.setBackground(new Color(16, 108, 115));
-        panel.add(textFieldNumber);
-
-        JLabel name = new JLabel("Name :");
-        name.setBounds(50, 210, 150, 30);
-        name.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        name.setForeground(Color.WHITE);
-        panel.add(name);
-
-        textFieldName= new JTextField();
-        textFieldName.setBounds(350, 210, 350, 30);
-        textFieldName.setFont(new Font("Tahoma", Font.BOLD, 22));
-        textFieldName.setForeground(Color.WHITE);
-        textFieldName.setBackground(new Color(16, 108, 115));
-        panel.add(textFieldName);
-
-        JLabel ci = new JLabel("Checked-In :");
-        ci.setBounds(50, 260, 150, 30);
-        ci.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        ci.setForeground(Color.WHITE);
-        panel.add(ci);
-
-        textFieldCI= new JTextField();
-        textFieldCI.setBounds(350, 260, 350, 30);
-        textFieldCI.setFont(new Font("Tahoma", Font.BOLD, 22));
-        textFieldCI.setForeground(Color.WHITE);
-        textFieldCI.setBackground(new Color(16, 108, 115));
-        panel.add(textFieldCI);
-
-        JLabel deposit = new JLabel("Amount Paid (₹):");
-        deposit.setBounds(50, 310, 175, 30);
-        deposit.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        deposit.setForeground(Color.WHITE);
-        panel.add(deposit);
-
-        textFieldDeposit= new JTextField();
-        textFieldDeposit.setBounds(350, 310, 350, 30);
-        textFieldDeposit.setFont(new Font("Tahoma", Font.BOLD, 22));
-        textFieldDeposit.setForeground(Color.WHITE);
-        textFieldDeposit.setBackground(new Color(16, 108, 115));
-        panel.add(textFieldDeposit);
-
-        JLabel pending = new JLabel("Pending Amount (₹):");
-        pending.setBounds(50, 360, 200, 30);
-        pending.setFont(new Font("Tahoma", Font.PLAIN, 18));
-        pending.setForeground(Color.WHITE);
-        panel.add(pending);
-
-        textFieldPending= new JTextField();
-        textFieldPending.setBounds(350, 360, 350, 30);
-        textFieldPending.setFont(new Font("Tahoma", Font.BOLD, 22));
-        textFieldPending.setForeground(Color.WHITE);
-        textFieldPending.setBackground(new Color(16, 108, 115));
+        form.field("ID :", c);
+        textFieldNumber= new JTextField(18);
+        form.field("Room Number :", textFieldNumber);
+        textFieldName= new JTextField(18);
+        form.field("Name :", textFieldName);
+        textFieldCI= new JTextField(18);
+        form.field("Checked-In :", textFieldCI);
+        textFieldDeposit= new JTextField(18);
+        form.field("Amount Paid (₹):", textFieldDeposit);
+        textFieldPending= new JTextField(18);
         textFieldPending.setEditable(false);
         textFieldPending.setToolTipText("Shown for the current room; cleared when changing rooms.");
-        panel.add(textFieldPending);
+        form.field("Pending Amount (₹):", textFieldPending);
+        page.body.add(ScreenLayout.scrollForm(form));
 
-        update=new JButton("Update");
-        update.setBackground(Color.BLACK);
-        update.setForeground(Color.WHITE);
-        update.setFont(new Font("Tahoma", Font.BOLD, 28));
-        update.setBounds(80, 445, 200, 50);
+        update=AppTheme.button("Update", true);
         // observer
         update.addActionListener(event -> submitUpdate());
-        panel.add(update);
-
-        back= new JButton("Back");
-        back.setFont(new Font("Tahoma", Font.BOLD, 28));
-        back.setBackground(Color.BLACK);
-        back.setForeground(Color.WHITE);
-        back.setBounds(320, 445, 200, 50);
+        back= AppTheme.button("Back", false);
         back.addActionListener(e -> dispose());
-        panel.add(back);
-
-        check= new JButton("Check");
-        check.setBackground(Color.BLACK);
-        check.setForeground(Color.WHITE);
-        check.setFont(new Font("Tahoma", Font.BOLD, 28));
-        check.setBounds(560, 445, 200, 50);
-
+        check= AppTheme.button("Check", false);
         check.addActionListener(event -> loadSelectedGuestDetails());
-        panel.add(check);
+        JPanel actions= new JPanel(new FlowLayout(FlowLayout.TRAILING, AppTheme.GAP, 0));
+        actions.setOpaque(false);
+        actions.add(check);
+        actions.add(update);
+        page.footer.add(back, BorderLayout.LINE_START);
+        page.footer.add(actions, BorderLayout.LINE_END);
 
         // observer: clear the form when the guest changes
         c.addItemListener(event -> clearGuestDetails());
@@ -172,13 +81,8 @@ public class UpdateCI extends JFrame {
         };
         textFieldNumber.getDocument().addDocumentListener(pendingAmountListener);
         textFieldDeposit.getDocument().addDocumentListener(pendingAmountListener);
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setUndecorated(true);
-        setLayout(null);
-        setSize(1300, 600);
-        setLocation(475, 85);
+        page.open(this, 900, 650);
         loadActiveGuests();
-        setVisible(true);
     }
 
     private void loadActiveGuests() {

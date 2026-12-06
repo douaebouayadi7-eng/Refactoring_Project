@@ -1,14 +1,16 @@
 package Hotel.Management.System;
 
 import java.awt.Choice;
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.Image;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import Hotel.domain.room.RoomStatusSnapshot;
 import Hotel.domain.room.RoomStatusUpdate;
 import Hotel.infrastructure.db.SqliteConnectionFactory;
 import Hotel.repository.room.JdbcRoomRepository;
 import Hotel.service.room.RoomService;
+import Hotel.ui.AppTheme;
+import Hotel.ui.FormPanel;
+import Hotel.ui.ScreenLayout;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Objects;
@@ -16,11 +18,9 @@ import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
@@ -44,115 +44,39 @@ public class UpdateRS extends JFrame {
     // dependency injection
     UpdateRS(RoomService roomService) {
         this.roomService= Objects.requireNonNull(roomService);
-        ImageIcon logo = new ImageIcon(getClass().getResource("/icon/favicon.png"));
-        setIconImage(logo.getImage());
-        JPanel panel = new JPanel();
-        panel.setBounds(5, 5, 1290, 590);
-        panel.setBackground(new Color(3, 45, 48));
-        panel.setLayout(null);
-        add(panel);
-
-        ImageIcon img = new ImageIcon(ClassLoader.getSystemResource("icon/update.png"));
-        Image img1 = img.getImage().getScaledInstance(300, 300, Image.SCALE_DEFAULT);
-        ImageIcon cimg = new ImageIcon(img1);
-        JLabel image = new JLabel(cimg);
-        image.setBounds(900, 100, 300, 300);
-        panel.add(image);
-
-        JLabel title = new JLabel("Update Room Status");
-        title.setFont(new Font("Tahoma", Font.BOLD, 35));
-        title.setForeground(Color.WHITE);
-        title.setBounds(190, 5, 500, 90);
-        panel.add(title);
-
-        JLabel id = new JLabel("Room :");
-        id.setBounds(50, 110, 100, 30);
-        id.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        id.setForeground(Color.WHITE);
-        panel.add(id);
-
+        setTitle("Update Room Status");
+        ScreenLayout page= new ScreenLayout(getTitle());
+        FormPanel form= new FormPanel();
         rooms= new Choice();
-        rooms.setBackground(new Color(3, 45, 48));
-        rooms.setForeground(Color.WHITE);
-        rooms.setFont(new Font("Tahoma", Font.BOLD, 22));
-        rooms.setBounds(350, 115, 350, 30);
         // observer
         rooms.addItemListener(event -> clearDetails());
-        panel.add(rooms);
-
-        JLabel number = new JLabel("Room Number :");
-        number.setBounds(50, 160, 180, 30);
-        number.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        number.setForeground(Color.WHITE);
-        panel.add(number);
-
-        roomNumber= new JTextField();
-        roomNumber.setBounds(350, 160, 350, 30);
-        roomNumber.setFont(new Font("Tahoma", Font.BOLD, 22));
-        roomNumber.setForeground(Color.WHITE);
+        form.field("Room :", rooms);
+        roomNumber= new JTextField(18);
         roomNumber.setEditable(false);
-        roomNumber.setBackground(new Color(16, 108, 115));
-        panel.add(roomNumber);
-
-        JLabel avl = new JLabel("Availability :");
-        avl.setBounds(50, 210, 180, 30);
-        avl.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        avl.setForeground(Color.WHITE);
-        panel.add(avl);
-
-        availability= new JTextField();
-        availability.setBounds(350, 210, 350, 30);
-        availability.setFont(new Font("Tahoma", Font.BOLD, 22));
-        availability.setForeground(Color.WHITE);
-        availability.setBackground(new Color(16, 108, 115));
+        form.field("Room Number :", roomNumber);
+        availability= new JTextField(18);
         availability.setEditable(false);
         availability.setToolTipText("Availability is managed by check-in and checkout.");
-        panel.add(availability);
-
-        JLabel cs = new JLabel("Clean Status :");
-        cs.setBounds(50, 260, 180, 30);
-        cs.setFont(new Font("Tahoma", Font.PLAIN, 20));
-        cs.setForeground(Color.WHITE);
-        panel.add(cs);
-
+        form.field("Availability :", availability);
         cleaningStatus= new JComboBox<>(RoomStatusUpdate.CLEANING_STATUSES.toArray(String[]::new));
-        cleaningStatus.setBounds(350, 260, 350, 30);
-        cleaningStatus.setFont(new Font("Tahoma", Font.BOLD, 22));
-        cleaningStatus.setForeground(Color.WHITE);
-        cleaningStatus.setBackground(new Color(16, 108, 115));
-        panel.add(cleaningStatus);
+        form.field("Clean Status :", cleaningStatus);
+        page.body.add(ScreenLayout.scrollForm(form));
 
-        update= new JButton("Update");
-        update.setBackground(Color.BLACK);
-        update.setForeground(Color.WHITE);
-        update.setFont(new Font("Tahoma", Font.BOLD, 28));
-        update.setBounds(80, 445, 200, 50);
+        update= AppTheme.button("Update", true);
         update.addActionListener(event -> submitUpdate());
-        panel.add(update);
-
-        back= new JButton("Back");
-        back.setFont(new Font("Tahoma", Font.BOLD, 28));
-        back.setBackground(Color.BLACK);
-        back.setForeground(Color.WHITE);
+        back= AppTheme.button("Back", false);
         back.addActionListener(event -> dispose());
-        back.setBounds(320, 445, 200, 50);
-        panel.add(back);
-
-        check= new JButton("Check");
-        check.setBackground(Color.BLACK);
-        check.setForeground(Color.WHITE);
-        check.setFont(new Font("Tahoma", Font.BOLD, 28));
-        check.setBounds(560, 445, 200, 50);
+        check= AppTheme.button("Check", false);
         check.addActionListener(event -> loadSelectedRoom());
-        panel.add(check);
+        JPanel actions= new JPanel(new FlowLayout(FlowLayout.TRAILING, AppTheme.GAP, 0));
+        actions.setOpaque(false);
+        actions.add(check);
+        actions.add(update);
+        page.footer.add(back, BorderLayout.LINE_START);
+        page.footer.add(actions, BorderLayout.LINE_END);
 
-        setUndecorated(true);
-        setLayout(null);
-        setSize(1300, 600);
-        setLocation(475, 85);
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         clearDetails();
-        setVisible(true);
+        page.open(this, 800, 540);
         loadRooms();
     }
 

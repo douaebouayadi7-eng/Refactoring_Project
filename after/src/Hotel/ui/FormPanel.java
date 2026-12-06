@@ -12,7 +12,7 @@ public final class FormPanel extends JPanel {
         setBorder(AppTheme.padding(AppTheme.GAP, AppTheme.MARGIN));
     }
 
-    public void field(String name, JComponent input) {
+    public void field(String name, Component input) {
         JLabel label = ScreenLayout.label(name);
         label.setLabelFor(input);
         input.setFont(AppTheme.bodyFont());
