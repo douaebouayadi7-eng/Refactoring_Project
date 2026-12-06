@@ -39,11 +39,11 @@ class GuestTest {
     }
 
     @Test
-    void trimsSurroundingWhitespaceButPreservesNamesAndLeadingZeroes() {
+    void trimsGuestDetailsButPreservesTheExactRoomNumber() {
         Guest guest = new Guest(" Passport ", " 001 ", " O'Neil ", " Female ",
                 " Morocco ", " 0101 ", " today ", BigDecimal.ZERO);
         assertEquals("001", guest.documentNumber());
-        assertEquals("0101", guest.roomNumber());
+        assertEquals(" 0101 ", guest.roomNumber());
         assertEquals("O'Neil", guest.name());
     }
 

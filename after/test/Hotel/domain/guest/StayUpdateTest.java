@@ -46,13 +46,13 @@ class StayUpdateTest {
     }
 
     @Test
-    void normalizesNewTextButPreservesTheExactOriginalSnapshotAndDecimalPrecision() {
-        StayUpdate update= new StayUpdate(original, " 0102 ", " O'Neil ", " tomorrow ", new BigDecimal("0.001"));
+    void trimsEditableDetailsButPreservesRoomNumberSnapshotAndDecimalPrecision() {
+        StayUpdate update = new StayUpdate(original, " 0102 ", " O'Neil ", " tomorrow ", new BigDecimal("0.001"));
 
         assertSame(original, update.expected());
         assertEquals("001", update.expected().documentNumber());
         assertEquals("12.340", update.expected().deposit());
-        assertEquals("0102", update.roomNumber());
+        assertEquals(" 0102 ", update.roomNumber());
         assertEquals("O'Neil", update.name());
         assertEquals("tomorrow", update.checkInTime());
         assertEquals(new BigDecimal("0.001"), update.deposit());

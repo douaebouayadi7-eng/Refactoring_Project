@@ -12,7 +12,10 @@ public record Guest(String documentType, String documentNumber, String name,
         name = required(name, "Guest name");
         gender = required(gender, "Gender");
         country = required(country, "Country");
-        roomNumber = required(roomNumber, "Room number");
+        // Existing room numbers can contain spaces.
+        if (roomNumber == null || roomNumber.isBlank()) {
+            throw new IllegalArgumentException("Room number is required.");
+        }
         checkInTime = required(checkInTime, "Check-in time");
         if (deposit == null || deposit.signum() < 0) {
             throw new IllegalArgumentException("Deposit must be a non-negative amount.");

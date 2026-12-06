@@ -65,6 +65,34 @@ class StayUpdateIntegrationTest {
         assertEquals("Morocco", scalar("SELECT country FROM customer"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {" 101 ", "101 ", " 101", "\t101\t"})
+    void preservesRoomWhitespaceDuringMovesAndEdits(String roomNumber) throws SQLException {
+        execute("INSERT INTO room VALUES (?, 'Available', '275.50', 'Cleaned', 'Single Bed')", roomNumber);
+
+        service.updateStay(change(original, roomNumber));
+
+        StayEditDetails loaded = service.editDetails("DOC-1");
+        assertEquals(roomNumber, loaded.stay().roomNumber());
+        assertEquals(new BigDecimal("275.50"), loaded.roomPrice());
+        assertEquals(new BigDecimal("249.90"), loaded.pendingAmount(new BigDecimal("25.60")));
+        assertEquals("Occupied", availability(roomNumber));
+        assertEquals("Available", availability("101"));
+
+        service.updateStay(change(loaded.stay(), roomNumber));
+
+        StaySnapshot edited = service.editDetails("DOC-1").stay();
+        assertEquals(roomNumber, edited.roomNumber());
+        assertEquals("Occupied", availability(roomNumber));
+        assertEquals("Available", availability("101"));
+
+        service.updateStay(change(edited, "101"));
+
+        assertEquals("101", service.editDetails("DOC-1").stay().roomNumber());
+        assertEquals("Occupied", availability("101"));
+        assertEquals("Available", availability(roomNumber));
+    }
+
     @Test
     void sameRoomEditsDoNotReleaseOrReserveAnyRoom() throws SQLException {
         execute("CREATE TRIGGER reject_room_writes BEFORE UPDATE ON room BEGIN SELECT RAISE(ABORT,'no room writes'); END");

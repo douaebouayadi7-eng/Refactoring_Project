@@ -141,7 +141,7 @@ public class UpdateCI extends JFrame {
     private void updatePendingAmount() {
         textFieldPending.setText("");
         if (loadedDetails == null || !Objects.equals(loadedDetails.stay().roomNumber(),
-                textFieldNumber.getText().strip())) {
+                textFieldNumber.getText())) {
             return;
         }
         try {

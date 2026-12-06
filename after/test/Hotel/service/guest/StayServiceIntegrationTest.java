@@ -54,6 +54,27 @@ class StayServiceIntegrationTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {" 101 ", "101 ", " 101", "\t101\t"})
+    void checkInAndCheckoutUseTheExactRoomNumberSelected(String roomNumber) throws SQLException {
+        execute("INSERT INTO room VALUES ('" + roomNumber + "','Available','150','Cleaned','Single Bed')");
+        String selected = service.availableRoomNumbers().stream()
+                .filter(roomNumber::equals)
+                .findFirst().orElseThrow();
+
+        service.checkIn(guest("DOC-1", selected));
+
+        assertEquals(roomNumber, service.stayDetails("DOC-1").roomNumber());
+        assertEquals("Occupied", availability(roomNumber));
+        assertEquals("Available", availability("101"));
+
+        service.checkOut("DOC-1");
+
+        assertEquals("0", scalar("SELECT COUNT(*) FROM customer"));
+        assertEquals("Available", availability(roomNumber));
+        assertEquals("Available", availability("101"));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"Occupied", "unknown"})
     void rejectsRoomsWhoseStatusIsNotAvailable(String status) throws SQLException {
         execute("UPDATE room SET availability='" + status + "' WHERE roomno='101'");

@@ -10,7 +10,10 @@ public record StayUpdate(StaySnapshot expected, String roomNumber, String name,
                 ||expected.roomNumber() == null || expected.roomNumber().isBlank()) {
             throw new IllegalArgumentException("Load a guest with a valid room assignment before updating.");
         }
-        roomNumber = required(roomNumber, "Room number");
+        // Existing room numbers can contain spaces.
+        if (roomNumber == null || roomNumber.isBlank()) {
+            throw new IllegalArgumentException("Room number is required.");
+        }
         name= required(name, "Guest name");
         checkInTime=required(checkInTime, "Check-in time");
         if (deposit == null || deposit.signum()<0) {
