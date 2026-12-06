@@ -80,7 +80,7 @@ def changes_for(table, row):
             changes.update(carc=car[0], carn=car[1])
         return changes
     if table in ("admin", "login") and row["username"] == "Vivek":
-        return {"username": "Malak"}
+        return {"username": "Admin"}
     return {}
 
 

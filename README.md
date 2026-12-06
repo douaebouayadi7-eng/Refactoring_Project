@@ -50,7 +50,7 @@ Copy-Item .\before\hotel.db, .\before\hotel.db-wal, .\before\hotel.db-shm -Desti
 python .\tools\localize_demo.py .\after\hotel.db
 ```
 
-The script changes the demo names, locations, cars and identity labels to Moroccan examples. It sets the named demo account to `Malak` and creates a backup at `after/hotel-before-morocco.db`. The application displays amounts in **dhs**.
+The script changes the demo names, locations, cars and identity labels to Moroccan examples. It sets the named demo account to `Admin` and creates a backup at `after/hotel-before-morocco.db`. The application displays amounts in **dhs**.
 
 ## Run the demo in IntelliJ
 
@@ -61,7 +61,7 @@ The script changes the demo names, locations, cars and identity labels to Morocc
 | Local demo account | Username | Password |
 | --- | --- | --- |
 | Staff | `test` | `test` |
-| Administrator | `Malak` | `1234` |
+| Administrator | `Admin` | `1234` |
 
 ## Using the application
 
