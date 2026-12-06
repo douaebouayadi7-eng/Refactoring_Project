@@ -20,7 +20,7 @@ public class Employee extends JFrame implements EmployeeListController.View {
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new String[]{
                     "Name", "Age", "Gender", "Job",
-                    "Salary", "Phone", "Email", "Aadhar"
+                    "Salary (dhs)", "Phone", "Email", "CIN"
             }, 0
     ) {
         @Override
@@ -44,7 +44,7 @@ public class Employee extends JFrame implements EmployeeListController.View {
         JTable table = new JTable(tableModel);
         table.getAccessibleContext().setAccessibleName(getTitle());
         table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        int[] widths = {160, 65, 100, 160, 115, 150, 240, 155};
+        int[] widths = {160, 65, 100, 160, 145, 150, 240, 155};
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }

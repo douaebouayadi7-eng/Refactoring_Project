@@ -50,11 +50,11 @@ public class AddEmployee extends JFrame implements ActionListener{
         jobcombo = new JComboBox<>(new String[]{"Front Desk", "Housekeeping", "Kitchen Staff", "Room Service", "Manager", "Accountant", "Chef"});
         form.field("Job", jobcombo);
         salarytext = new JTextField(18);
-        form.field("Salary", salarytext);
+        form.field("Salary (dhs)", salarytext);
         phonetext = new JTextField(18);
         form.field("Phone", phonetext);
         aadhartext = new JTextField(18);
-        form.field("Aadhar", aadhartext);
+        form.field("CIN", aadhartext);
         emailtext = new JTextField(18);
         form.field("Email", emailtext);
         page.body.add(ScreenLayout.scrollForm(form));

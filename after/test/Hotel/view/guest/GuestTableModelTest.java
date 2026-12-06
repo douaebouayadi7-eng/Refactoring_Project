@@ -11,7 +11,7 @@ class GuestTableModelTest {
     @Test
     void showsAllStoredFieldsUnderTheRightReadOnlyColumns() {
         var model = new GuestTableModel();
-        String[] columns = {"ID Type", "Number", "Name", "Gender", "Country", "Room No", "Check-In Date", "Deposit"};
+        String[] columns = {"ID Type", "Number", "Name", "Gender", "Country", "Room No", "Check-In Date", "Deposit (dhs)"};
         String[] values = {"Passport", "00'1", "O'Neil", "Female", "Morocco", "0010", "today", "12.3400"};
         model.setGuests(List.of(new GuestSummary("Passport", "00'1", "O'Neil", "Female", "Morocco", "0010", "today", "12.3400")));
         assertEquals(1, model.getRowCount());

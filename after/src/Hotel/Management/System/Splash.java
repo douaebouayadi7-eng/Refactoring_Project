@@ -7,7 +7,7 @@ import java.awt.*;
 
 public class Splash extends JFrame {
     Splash() {
-        super("Vivek's Hotel Management System");
+        super("Hotel Management System");
         ScreenLayout page = new ScreenLayout("Hotel Management System");
         Image loading = AppTheme.icon("Loading1.gif").getImage().getScaledInstance(480, 300, Image.SCALE_DEFAULT);
         page.body.add(new JLabel(new ImageIcon(loading)));

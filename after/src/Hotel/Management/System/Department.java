@@ -15,7 +15,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 public class Department extends JFrame implements DepartmentListController.View {
-    private final DefaultTableModel tableModel = new DefaultTableModel(new String[]{"Department", "Budget"}, 0) {
+    private final DefaultTableModel tableModel = new DefaultTableModel(new String[]{"Department", "Budget (dhs)"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;

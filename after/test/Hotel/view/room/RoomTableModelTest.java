@@ -12,7 +12,7 @@ class RoomTableModelTest {
     void displaysTheStoredValuesUnderTheRightReadOnlyColumns() {
         var model = new RoomTableModel();
         model.setRooms(List.of(new RoomSummary("00'1", "Available", "100.0500", "Dirty", "Suite")));
-        String[] columns = {"Room Number", "Availability", "Price", "Clean Status", "Bed Type"};
+        String[] columns = {"Room Number", "Availability", "Price (dhs)", "Clean Status", "Bed Type"};
         String[] values = {"00'1", "Available", "100.0500", "Dirty", "Suite"};
         assertEquals(1, model.getRowCount());
         assertEquals(columns.length, model.getColumnCount());

@@ -6,7 +6,7 @@ import javax.swing.table.AbstractTableModel;
 
 // adapter
 public final class RoomTableModel extends AbstractTableModel {
-    private static final String[] COLUMNS= {"Room Number", "Availability", "Price", "Clean Status", "Bed Type"};
+    private static final String[] COLUMNS= {"Room Number", "Availability", "Price (dhs)", "Clean Status", "Bed Type"};
     private List<RoomSummary> rooms= List.of();
 
     public void setRooms(List<RoomSummary> rooms) {

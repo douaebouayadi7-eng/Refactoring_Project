@@ -2,21 +2,22 @@
 
 This project refactors a Java Swing desktop application backed by SQLite. Reception staff can manage guest stays, look up rooms, and find available drivers. Administrators can add employees, rooms, and drivers.
 
-The original Add Driver form built a SQL statement when the user clicked **Add**. In the refactored application, a repository saves the driver, and automated tests check that reception can find available drivers by car name.
+The refactoring separates business rules into services and SQL into repositories, makes guest and room updates transactional, and reuses shared forms and layouts. Automated tests cover validation, persistence, rollback and conflicting updates.
 
 ## Repository layout
 
 | Folder | Contents |
 | --- | --- |
 | `before/` | Original application and baseline demo database |
-| `after/` | Refactored application, Maven configuration, Java sources, and tests |
-| `docs/` | Project notes, the [Swing theme guide](docs/swing-theme.md), and [before-and-after screenshots](docs/ui/) |
+| `after/` | Refactored application, Maven configuration, Java sources and tests |
+| `docs/` | Project notes, the [Swing theme guide](docs/swing-theme.md) and [before-and-after screenshots](docs/ui/) |
 
 ## Prerequisites
 
 - **Git with Git LFS** to clone the repository and download the dashboard image.
 - **JDK 17** to build and run the application.
-- **IntelliJ IDEA or Apache Maven** to build and test the project. The desktop launch instructions below use IntelliJ IDEA and its bundled Maven runner. For terminal builds, make sure the `mvn` command is available.
+- **Python 3** to prepare the Moroccan demo data.
+- **IntelliJ IDEA or Apache Maven** to build and test the project. Terminal builds require `mvn` on your PATH.
 
 ## Setup
 
@@ -37,6 +38,14 @@ Copy-Item .\before\hotel.db, .\before\hotel.db-wal, .\before\hotel.db-shm -Desti
 ```
 
 Keep the three files together because recent database changes can be stored in the WAL file. The app uses the local copy in `after/`. Repeating this step can overwrite records you added during the demo.
+
+Then localize that copy from the repository root:
+
+```powershell
+python .\tools\localize_demo.py .\after\hotel.db
+```
+
+The script localizes the demo data for Morocco, sets the named demo account to `Malak`, and creates a backup at `after/hotel-before-morocco.db`. The application displays amounts in **dhs**.
 
 ## Build and test
 
@@ -64,15 +73,8 @@ If you opened `after/pom.xml` as a separate project, or want to run a screen dir
 | Login screen | Username | Password |
 | --- | --- | --- |
 | Staff | `test` | `test` |
-| Admin | `Vivek` | `1234` |
+| Admin | `Malak` | `1234` |
 
-### Try adding a driver and finding them in Pickup
+## Troubleshooting
 
-1. From the dashboard, open **ADMIN**, sign in, and select **Add Drivers**.
-2. Fill in the driver's details. Enter a recognizable car name such as `Demo Car`, set **Available** to **Yes**, and click **Add**.
-3. After the success message, return to the dashboard and open **RECEPTION → Pick Up Service**.
-4. Find your driver under **All**. Select `Demo Car` and click **Search**. The driver should still appear, and all results should match the selected car.
-
-**Login troubleshooting:** If the window opens but says it could not check your login, confirm that you copied the demo database files and that the saved run configuration points to `after/` as its working directory.
-
-**Database errors across screens:** The application opens `hotel.db` relative to the run configuration's working directory. Running from the repository root can open an empty database there, causing missing-table errors in several screens. Use the shared **Hotel Management System** configuration, or set each screen's working directory to the absolute `after/` path. Reuse your existing database; do not repeat the copy step over records you want to keep.
+If login or other screens report database errors, check that you prepared the demo database and set the run configuration's working directory to the absolute `after/` path. The application opens `hotel.db` relative to that directory; launching from the repository root can create an empty database with missing tables. Repeating the database-copy step can overwrite your demo records.

@@ -51,11 +51,11 @@ public class UpdateCI extends JFrame {
         textFieldCI= new JTextField(18);
         form.field("Checked-In :", textFieldCI);
         textFieldDeposit= new JTextField(18);
-        form.field("Amount Paid (₹):", textFieldDeposit);
+        form.field("Amount Paid (dhs):", textFieldDeposit);
         textFieldPending= new JTextField(18);
         textFieldPending.setEditable(false);
         textFieldPending.setToolTipText("Shown for the current room; cleared when changing rooms.");
-        form.field("Pending Amount (₹):", textFieldPending);
+        form.field("Pending Amount (dhs):", textFieldPending);
         page.body.add(ScreenLayout.scrollForm(form));
 
         update=AppTheme.button("Update", true);

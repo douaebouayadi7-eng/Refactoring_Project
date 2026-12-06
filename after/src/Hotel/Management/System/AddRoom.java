@@ -48,7 +48,7 @@ public class AddRoom extends JFrame {
         availability.setEditable(false);
         availability.setToolTipText("New rooms are available until a guest checks in.");
         form.field("AVAILABILITY", availability);
-        form.field("PRICE", price);
+        form.field("PRICE (dhs)", price);
         form.field("CLEANING STATUS", cleaningStatus);
         form.field("BED TYPE", bedType);
         page.body.add(ScreenLayout.scrollForm(form));

@@ -39,7 +39,7 @@ public final class EmployeeService {
         if (!email.isEmpty() && !EMAIL.matcher(email).matches()) {
             throw new IllegalArgumentException("Enter an email in the form name@example.com or leave it blank.");
         }
-        String aadhar = required(employee.aadhar(), "Aadhar");
+        String aadhar = required(employee.aadhar(), "CIN");
         employees.add(new EmployeeDetails(name, age, employee.gender(), job, salary, phone, email, aadhar));
     }
 

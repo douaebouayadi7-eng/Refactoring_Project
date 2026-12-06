@@ -7,7 +7,7 @@ import javax.swing.table.AbstractTableModel;
 // adapter
 public final class GuestTableModel extends AbstractTableModel {
     private static final String[] COLUMNS= {"ID Type", "Number", "Name", "Gender", "Country",
-            "Room No", "Check-In Date", "Deposit"};
+            "Room No", "Check-In Date", "Deposit (dhs)"};
     private List<GuestSummary> guests= List.of();
 
     public void setGuests(List<GuestSummary> guests) {

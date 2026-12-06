@@ -44,7 +44,7 @@ public class CheckIn extends JFrame implements ActionListener{
         setTitle("New Customer Form");
         ScreenLayout page= new ScreenLayout(getTitle());
         FormPanel form= new FormPanel();
-        documentTypes = new JComboBox<>(new String[] {"Passport", "Aadhar Card", "Voter ID", "Driving License"});
+        documentTypes = new JComboBox<>(new String[] {"Passport", "CIN", "Residence Permit", "Driving License"});
         form.field("ID type", documentTypes);
         textFieldNumber = new JTextField(18);
         form.field("ID number", textFieldNumber);
@@ -70,7 +70,7 @@ public class CheckIn extends JFrame implements ActionListener{
         checkInTime = new JLabel(new Date().toString());
         form.field("Checked in", checkInTime);
         textFieldDeposit = new JTextField(18);
-        form.field("Deposit", textFieldDeposit);
+        form.field("Deposit (dhs)", textFieldDeposit);
         page.body.add(ScreenLayout.scrollForm(form));
         add=AppTheme.button("Add", true);
         add.addActionListener(this);
