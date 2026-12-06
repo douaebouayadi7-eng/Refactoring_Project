@@ -57,6 +57,8 @@ mvn -B -f after/pom.xml clean verify
 
 Alternatively, open `after/pom.xml` as a Maven project in IntelliJ IDEA, select JDK 17, and run `clean verify` in the Maven tool window. A successful run ends with **BUILD SUCCESS**. The database tests use temporary SQLite files and can run before you prepare the demo database.
 
+GitHub Actions runs the same build on pushes and pull requests. Open a run in the repository's **Actions** tab to download its test reports and, after a successful build, the JAR.
+
 ## Run the desktop application
 
 If you opened the repository root in IntelliJ IDEA, select the **Hotel Management System** run configuration and click **Run**. The shared configuration in `.run/` selects the Maven module and uses `after/` as its working directory. Prepare the demo database first using the setup step above.
